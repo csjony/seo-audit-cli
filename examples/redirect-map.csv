@@ -1,0 +1,4 @@
+from,to
+https://old.example.com/blog/hello-world,https://www.example.com/articles/hello-world
+https://old.example.com/products?id=12,https://www.example.com/shop/garden-rake
+https://old.example.com/about-us,https://www.example.com/about
