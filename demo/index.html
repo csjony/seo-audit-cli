@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seo-audit-cli: technical SEO checks from the command line</title>
+<meta name="description" content="A Python CLI that crawls a site for SEO problems, checks a migration's 301 redirect map, and compares Google Search Console data before and after.">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">seo-audit-cli <small>technical SEO checks</small></a>
+  <nav><a href="https://github.com/csjony/seo-audit-cli">Source on GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Find what's hurting a site's search ranking before a deploy goes out.</h1>
+    <p>A Python command-line tool: it crawls a site for missing titles, broken links, stray noindex tags and duplicate titles, checks every line of a migration's redirect map for 302s, chains, loops and wrong targets, and pulls Google Search Console data to show which pages lost clicks. It exits with 1 on any problem, so it can stop a deploy.</p>
+    <div class="chips"><span class="chip">Python 3.12</span><span class="chip">httpx, asyncio</span><span class="chip">Beautiful Soup</span><span class="chip">Typer</span><span class="chip">Search Console API</span><span class="chip">pytest, respx</span><span class="chip">mypy</span></div>
+  </section>
+  <section>
+    <h2>A real run</h2>
+    <p class="muted">CI starts a small made-up shop website with typical problems, then runs the tool against it. This is the unedited output, from {{WHEN}}; only the local address is shown as www.fernway.example.</p>
+    <h3>Crawl</h3>
+    {{CRAWL}}
+    <h3>Redirect map after a migration</h3>
+    <p class="muted">The map it checked: <a href="redirect-map.csv">redirect-map.csv</a></p>
+    {{REDIRECTS}}
+  </section>
+</main>
+<footer class="wrap">seo-audit-cli is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering.</footer>
+</body>
+</html>

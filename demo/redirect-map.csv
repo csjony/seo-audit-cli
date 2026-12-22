@@ -1,0 +1,7 @@
+from,to
+http://127.0.0.1:8099/old/blog/spring,http://127.0.0.1:8099/blog/spring-planting
+http://127.0.0.1:8099/old/pricing.html,http://127.0.0.1:8099/pricing
+http://127.0.0.1:8099/old/about-us,http://127.0.0.1:8099/about
+http://127.0.0.1:8099/old/team,http://127.0.0.1:8099/team
+http://127.0.0.1:8099/old/contact,http://127.0.0.1:8099/contact
+http://127.0.0.1:8099/old/loop-a,http://127.0.0.1:8099/

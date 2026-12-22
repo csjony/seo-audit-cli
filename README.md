@@ -8,6 +8,8 @@ Technical SEO checks from the command line, in Python:
 
 > Portfolio project, built with AI-assisted engineering.
 
+**[See a real run](https://csjony.github.io/seo-audit-cli/)**: CI starts a small made-up website with typical problems (`demo/server.py`), runs the crawl and the redirect check against it, and publishes the unedited output.
+
 ## What it checks
 
 **Crawl audit** (same host, follows `robots.txt`, a page limit and a few requests at a time):
