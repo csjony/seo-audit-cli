@@ -1,14 +1,46 @@
-# seo-audit-cli
+<div align="center">
 
-Technical SEO audits from the command line, in Python:
+# SEO audit CLI
 
-- **`seo-audit crawl`** crawls a site and its sitemap, finds what hurts its search ranking, scores every page and the whole site out of 100, and writes a **self-contained HTML report** to share with a client or a team (plus JSON for other tools).
-- **`seo-audit redirects`** checks a site migration's redirect map: every old URL should **301** straight to its new URL, which should answer 200. `crawl --redirect-map` puts the same check in the report.
-- **`seo-audit gsc`** pulls **Google Search Console** performance data for two periods and lists the pages or queries that lost the most clicks, for example before and after a migration.
+**A technical SEO crawler for the command line: a health score, errors and warnings per page, redirect checks for migrations, and a shareable HTML report.**
 
-> Portfolio project, built with AI-assisted engineering.
+<p><a href="https://csjony.github.io/seo-audit-cli/"><img alt="See a report" src="https://img.shields.io/badge/See%20a%20report-from%20the%20last%20push-1e293b?style=for-the-badge"></a></p>
 
-**[See a real audit](https://csjony.github.io/seo-audit-cli/)**: CI starts a made-up garden tool shop's website with the problems real sites have (`demo/server.py`), runs the tool against it with a redirect map, and publishes the HTML report and the terminal output as they came out. CI also opens the report in a browser to check that it works.
+<p><a href="https://github.com/csjony/seo-audit-cli/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/csjony/seo-audit-cli/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://github.com/csjony/seo-audit-cli/actions/workflows/pages.yml"><img alt="Demo site build" src="https://github.com/csjony/seo-audit-cli/actions/workflows/pages.yml/badge.svg"></a><br>
+<img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
+<img alt="httpx" src="https://img.shields.io/badge/httpx-1F2937?style=flat-square">
+<img alt="pytest" src="https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white">
+<img alt="ruff" src="https://img.shields.io/badge/ruff-D7FF64?style=flat-square">
+<img alt="mypy" src="https://img.shields.io/badge/mypy-2A6DB2?style=flat-square">
+<img alt="license MIT" src="https://img.shields.io/badge/license%20MIT-64748b?style=flat-square"></p>
+
+</div>
+
+> Portfolio project, built with AI-assisted engineering. I designed it, reviewed every file and can walk through any part of it.
+
+![SEO audit walkthrough: the site report with its health score, and a page's findings](docs/walkthrough.gif)
+
+CI crawls a made-up site with real problems on every push and publishes the HTML report.
+
+## For reviewers
+
+**What it shows, in 30 seconds**
+
+- A crawler that handles the details: sitemaps, redirects, crawl depth, inlinks, orphan pages and hreflang.
+- A findings model with severities and a score, rather than a list of strings.
+- Migration checks: a 301 redirect map verified hop by hop.
+- Exit codes for CI (`--fail-on`), typed with mypy, linted with ruff, and tested.
+
+**Code worth reading**
+
+| File | Why |
+| --- | --- |
+| [`src/seo_audit/crawler.py`](src/seo_audit/crawler.py) | The crawl: sitemaps, redirects, depth, inlinks and site-wide checks |
+| [`src/seo_audit/pages.py`](src/seo_audit/pages.py) | Per-page checks and the scoring |
+| [`src/seo_audit/redirects.py`](src/seo_audit/redirects.py#L64) | Judging a redirect chain against the map |
+| [`src/seo_audit/report.py`](src/seo_audit/report.py) | The self-contained HTML report |
+| [`tests/test_crawler.py`](tests/test_crawler.py) | Crawler tests on a local site |
 
 ## What it checks
 
