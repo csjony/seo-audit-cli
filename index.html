@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seo-audit-cli: technical SEO audits from the command line</title>
+<meta name="description" content="A Python CLI that crawls a site for SEO problems, scores its health, writes a shareable HTML report, checks a migration's 301 redirect map, and compares Google Search Console data before and after.">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">seo-audit-cli <small>technical SEO audits</small></a>
+  <nav><a href="#report">The report</a><a href="#terminal">Terminal output</a><a href="#checks">What it checks</a><a href="https://github.com/csjony/seo-audit-cli">Source on GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Find what's hurting a site's search ranking before a deploy goes out.</h1>
+    <p>A Python command-line tool. It crawls a site and its sitemap, finds broken links, orphan pages, redirect hops, duplicate titles, broken structured data, missing language links and slow pages, gives every page and the whole site a health score, and writes one HTML report to share. It also checks every line of a migration's redirect map and pulls Google Search Console data to show which pages lost clicks. It exits with 1 on problems, so it can stop a deploy.</p>
+    <div class="chips"><span class="chip">Python 3.12</span><span class="chip">httpx, asyncio</span><span class="chip">Beautiful Soup</span><span class="chip">Typer</span><span class="chip">Search Console API</span><span class="chip">pytest, respx</span><span class="chip">mypy strict</span></div>
+  </section>
+
+  <section id="report" class="panel">
+    <h2>A real audit of a made-up shop</h2>
+    <p class="muted small">CI starts a small garden tool shop's website with the problems real sites have, runs the tool against it with its redirect map, and publishes what comes out, from 23 Dec 2026, 19:09 UTC. Only the local address is shown as www.fernway.example.</p>
+    <div class="score">
+      <div class="big">88<small> / 100 health</small></div>
+      <div class="stats" style="flex:1">
+        <div class="stat"><b>21</b><span>pages crawled</span></div>
+        <div class="stat err"><b>6</b><span>errors</span></div>
+        <div class="stat warn"><b>15</b><span>warnings</span></div>
+        <div class="stat"><b>17</b><span>notices</span></div>
+      </div>
+      <a class="btn" href="report.html">Open the full report</a>
+    </div>
+    <p class="muted small" style="margin-top:14px">The report below is the single HTML file the tool wrote (<code>--html report.html</code>), ready to send to a client or a team. Click an issue to see its pages, and a page to see everything found on it.</p>
+    <iframe class="frame" src="report.html" title="The HTML report"></iframe>
+  </section>
+
+  <section id="terminal">
+    <h2>In the terminal</h2>
+    <h3>Crawl, with the migration's redirect map</h3>
+    <pre class="term"><span class="cmd">$ seo-audit crawl https://www.fernway.example/ --redirect-map redirect-map.csv --html report.html</span>
+Crawled 21 pages, 17 with issues.
+Health score 88/100: 6 errors, 15 warnings, 17 notices.
+
+<span class="url">https://www.fernway.example/blog/spring-planting</span>  (score 59)
+  - <span class="bad">error</span>   Links to a broken page: <span class="url">https://www.fernway.example/blog/old-post</span> (404)
+  - <span class="warn">warning</span> Canonical points elsewhere: <span class="url">https://www.fernway.example/blog/spring-planting-guide</span>
+  - <span class="warn">warning</span> Links to a redirect: <span class="url">https://www.fernway.example/old/pricing.html</span> -&gt; <span class="url">https://www.fernway.example/pricing</span>
+  - <span class="warn">warning</span> Title also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/</span>  (score 66)
+  - <span class="bad">error</span>   Links to a broken page: <span class="url">https://www.fernway.example/catalogue-2026.pdf</span> (404)
+  - <span class="warn">warning</span> hreflang de points to <span class="url">https://www.fernway.example/de/,</span> which doesn&#x27;t link back
+  - <span class="warn">warning</span> Title also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/team</span>  (score 71)
+  - <span class="warn">warning</span> Title is 94 characters (aim for 15-60)
+  - <span class="warn">warning</span> No &lt;h1&gt;
+  - <span class="warn">warning</span> No viewport meta tag, so phones show the desktop layout
+  - <span class="dim">notice</span>  Meta description is 163 characters (aim for 50-160)
+  - <span class="dim">notice</span>  No lang attribute on &lt;html&gt;
+  - <span class="dim">notice</span>  No Open Graph title and image for link previews
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/tools/shears</span>  (score 73)
+  - <span class="bad">error</span>   1 JSON-LD block(s) that aren&#x27;t valid JSON
+  - <span class="warn">warning</span> Took 1109 ms to respond
+
+<span class="url">https://www.fernway.example/blog/old-post</span>  (score 80)
+  - <span class="bad">error</span>   HTTP 404
+
+<span class="url">https://www.fernway.example/catalogue-2026.pdf</span>  (score 80)
+  - <span class="bad">error</span>   HTTP 404
+
+<span class="url">https://www.fernway.example/discontinued-hoe</span>  (score 80)
+  - <span class="bad">error</span>   HTTP 404
+
+<span class="url">https://www.fernway.example/pricing</span>  (score 82)
+  - <span class="warn">warning</span> Missing meta description
+  - <span class="warn">warning</span> 1 image(s) without alt text
+  - <span class="dim">notice</span>  2 &lt;h1&gt; tags
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/about</span>  (score 86)
+  - <span class="warn">warning</span> noindex
+  - <span class="warn">warning</span> In the sitemap, but not indexable here
+
+<span class="url">https://www.fernway.example/care/sharpening</span>  (score 93)
+  - <span class="warn">warning</span> 1 image(s) without alt text
+
+<span class="url">https://www.fernway.example/garden-guide</span>  (score 93)
+  - <span class="warn">warning</span> No crawled page links here; only the sitemap knows it
+
+<span class="url">https://www.fernway.example/tools/trowels</span>  (score 94)
+  - <span class="dim">notice</span>  Meta description is 44 characters (aim for 50-160)
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+  - <span class="dim">notice</span>  Meta description also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/blog/winter-storage</span>  (score 96)
+  - <span class="dim">notice</span>  4 clicks from the start page
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/contact</span>  (score 96)
+  - <span class="dim">notice</span>  Only 15 words of text
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/tools/pruners</span>  (score 96)
+  - <span class="dim">notice</span>  Meta description is 44 characters (aim for 50-160)
+  - <span class="dim">notice</span>  Meta description also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/blog/page/2</span>  (score 98)
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/blog/page/3</span>  (score 98)
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+Broken links:
+  <span class="url">https://www.fernway.example/</span> -&gt; <span class="url">https://www.fernway.example/catalogue-2026.pdf</span> (404)
+  <span class="url">https://www.fernway.example/blog/spring-planting</span> -&gt; <span class="url">https://www.fernway.example/blog/old-post</span> (404)
+
+Duplicate title &#x27;Fernway Garden Tools&#x27; on 2 pages
+
+Sitemap <span class="url">https://www.fernway.example/sitemap.xml:</span> 11 URLs
+
+Redirect map: 1 correct, 5 with problems.
+
+HTML report: report.html
+<span class="dim">(exit code 1)</span></pre>
+    <h3>The redirect map on its own</h3>
+    <p class="muted small">The map it checked: <a href="redirect-map.csv">redirect-map.csv</a>. Every old URL should answer one permanent 301 to its new URL, which should answer 200.</p>
+    <pre class="term"><span class="cmd">$ seo-audit redirects redirect-map.csv</span>
+Checked 6 redirects: 1 correct, 5 with problems.
+
+<span class="url">https://www.fernway.example/old/pricing.html</span>
+  - Temporary redirect (302); use 301 so rankings move
+
+<span class="url">https://www.fernway.example/old/about-us</span>
+  - Redirect chain of 2 hops; point it straight at the new URL
+
+<span class="url">https://www.fernway.example/old/team</span>
+  - Ends at <span class="url">https://www.fernway.example/team-page,</span> expected <span class="url">https://www.fernway.example/team</span>
+  - Final page answers 404
+
+<span class="url">https://www.fernway.example/old/contact</span>
+  - Answers 200, not a permanent redirect (301)
+  - Ends at <span class="url">https://www.fernway.example/old/contact,</span> expected <span class="url">https://www.fernway.example/contact</span>
+
+<span class="url">https://www.fernway.example/old/loop-a</span>
+  - Redirect loop
+<span class="dim">(exit code 1)</span></pre>
+  </section>
+
+  <section id="checks" class="panel">
+    <h2>What it checks</h2>
+    <ul class="checks">
+      <li>Pages that answer 4xx or 5xx, and every link to them</li>
+      <li>Missing, short or long titles and meta descriptions</li>
+      <li>Titles and descriptions shared by several pages</li>
+      <li>No main heading, or several</li>
+      <li>Canonicals that point elsewhere, and noindex in the page or header</li>
+      <li>Images without alt text</li>
+      <li>JSON-LD structured data that doesn't parse, and the schema types found</li>
+      <li>hreflang language versions that don't link back</li>
+      <li>No viewport tag for phones, no page language</li>
+      <li>Thin pages, slow responses and heavy HTML</li>
+      <li>No Open Graph title and image for link previews</li>
+      <li>Internal links that go through a redirect</li>
+      <li>Orphan pages only the sitemap knows about</li>
+      <li>Sitemap entries that can't rank, and indexable pages missing from it</li>
+      <li>Pages more than three clicks from the start page</li>
+      <li>robots.txt rules, followed while crawling</li>
+      <li>Redirect maps: 302s, chains, loops, wrong targets and 404s</li>
+      <li>Search Console: pages or queries that lost the most clicks</li>
+    </ul>
+  </section>
+</main>
+<footer class="wrap">seo-audit-cli is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering. Fernway Garden Tools is made up.</footer>
+</body>
+</html>

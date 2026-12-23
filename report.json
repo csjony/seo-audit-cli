@@ -1,0 +1,1359 @@
+{
+  "start_url": "https://www.fernway.example/",
+  "pages": [
+    {
+      "url": "https://www.fernway.example/",
+      "status": 200,
+      "title": "Fernway Garden Tools",
+      "description": "Garden tools that last, made and sharpened in Leeds, with free repairs for the first two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Garden tools that last"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 161,
+      "open_graph": {
+        "og:title": "Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {
+        "de": "https://www.fernway.example/de/",
+        "en": "https://www.fernway.example/"
+      },
+      "response_ms": 9,
+      "size_bytes": 1717,
+      "depth": 0,
+      "inlinks": 17,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/tools/rakes",
+        "https://www.fernway.example/catalogue-2026.pdf",
+        "https://www.fernway.example/de/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "broken_link",
+          "severity": "error",
+          "message": "Links to a broken page: https://www.fernway.example/catalogue-2026.pdf (404)"
+        },
+        {
+          "code": "hreflang_no_return",
+          "severity": "warning",
+          "message": "hreflang de points to https://www.fernway.example/de/, which doesn't link back"
+        },
+        {
+          "code": "duplicate_title",
+          "severity": "warning",
+          "message": "Title also used on 1 other page(s)"
+        }
+      ],
+      "score": 66,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/about",
+      "status": 200,
+      "title": "About us | Fernway Garden Tools",
+      "description": "About us: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": true,
+      "h1": [
+        "About us"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 158,
+      "open_graph": {
+        "og:title": "About us | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1553,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "noindex",
+          "severity": "warning",
+          "message": "noindex"
+        },
+        {
+          "code": "sitemap_not_indexable",
+          "severity": "warning",
+          "message": "In the sitemap, but not indexable here"
+        }
+      ],
+      "score": 86,
+      "indexable": false
+    },
+    {
+      "url": "https://www.fernway.example/blog/",
+      "status": 200,
+      "title": "Blog | Fernway Garden Tools",
+      "description": "Blog: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Blog"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 160,
+      "open_graph": {
+        "og:title": "Blog | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1589,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/blog/spring-planting",
+        "https://www.fernway.example/blog/page/2",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [],
+      "score": 100,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/blog/old-post",
+      "status": 404,
+      "title": "Page not found | Fernway",
+      "description": "Page not found: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Not found"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 12,
+      "open_graph": {
+        "og:title": "Page not found | Fernway",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 5,
+      "size_bytes": 696,
+      "depth": 3,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "http_error",
+          "severity": "error",
+          "message": "HTTP 404"
+        }
+      ],
+      "score": 80,
+      "indexable": false
+    },
+    {
+      "url": "https://www.fernway.example/blog/page/2",
+      "status": 200,
+      "title": "Blog, page 2 | Fernway Garden Tools",
+      "description": "Blog, page 2: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Blog, page 2"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 157,
+      "open_graph": {
+        "og:title": "Blog, page 2 | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1552,
+      "depth": 2,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/blog/page/3",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        }
+      ],
+      "score": 98,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/blog/page/3",
+      "status": 200,
+      "title": "Blog, page 3 | Fernway Garden Tools",
+      "description": "Blog, page 3: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Blog, page 3"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 159,
+      "open_graph": {
+        "og:title": "Blog, page 3 | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 4,
+      "size_bytes": 1574,
+      "depth": 3,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/blog/winter-storage",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        }
+      ],
+      "score": 98,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/blog/spring-planting",
+      "status": 200,
+      "title": "Fernway Garden Tools",
+      "description": "Fernway Garden Tools: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": "https://www.fernway.example/blog/spring-planting-guide",
+      "noindex": false,
+      "h1": [
+        "Spring planting"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 163,
+      "open_graph": {
+        "og:title": "Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 7,
+      "size_bytes": 1677,
+      "depth": 2,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/blog/old-post",
+        "https://www.fernway.example/old/pricing.html",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "canonical_elsewhere",
+          "severity": "warning",
+          "message": "Canonical points elsewhere: https://www.fernway.example/blog/spring-planting-guide"
+        },
+        {
+          "code": "broken_link",
+          "severity": "error",
+          "message": "Links to a broken page: https://www.fernway.example/blog/old-post (404)"
+        },
+        {
+          "code": "links_to_redirect",
+          "severity": "warning",
+          "message": "Links to a redirect: https://www.fernway.example/old/pricing.html -> https://www.fernway.example/pricing"
+        },
+        {
+          "code": "duplicate_title",
+          "severity": "warning",
+          "message": "Title also used on 1 other page(s)"
+        }
+      ],
+      "score": 59,
+      "indexable": false
+    },
+    {
+      "url": "https://www.fernway.example/blog/winter-storage",
+      "status": 200,
+      "title": "Storing tools over winter | Fernway Garden Tools",
+      "description": "Storing tools over winter: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Winter storage"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 156,
+      "open_graph": {
+        "og:title": "Storing tools over winter | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 2,
+      "size_bytes": 1564,
+      "depth": 4,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "deep",
+          "severity": "notice",
+          "message": "4 clicks from the start page"
+        },
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        }
+      ],
+      "score": 96,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/care/sharpening",
+      "status": 200,
+      "title": "How to sharpen garden tools | Fernway",
+      "description": "How to sharpen garden tools: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Sharpening"
+      ],
+      "images_without_alt": 1,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 157,
+      "open_graph": {
+        "og:title": "How to sharpen garden tools | Fernway",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1572,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "image_alt",
+          "severity": "warning",
+          "message": "1 image(s) without alt text"
+        }
+      ],
+      "score": 93,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/catalogue-2026.pdf",
+      "status": 404,
+      "title": "Page not found | Fernway",
+      "description": "Page not found: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Not found"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 12,
+      "open_graph": {
+        "og:title": "Page not found | Fernway",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 7,
+      "size_bytes": 696,
+      "depth": 1,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "http_error",
+          "severity": "error",
+          "message": "HTTP 404"
+        }
+      ],
+      "score": 80,
+      "indexable": false
+    },
+    {
+      "url": "https://www.fernway.example/contact",
+      "status": 200,
+      "title": "Contact us | Fernway Garden Tools",
+      "description": "Contact us: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Contact"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 15,
+      "open_graph": {
+        "og:title": "Contact us | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 743,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "thin_content",
+          "severity": "notice",
+          "message": "Only 15 words of text"
+        },
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        }
+      ],
+      "score": 96,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/de/",
+      "status": 200,
+      "title": "Fernway Gartenwerkzeuge",
+      "description": "Gartenwerkzeug, das h\u00e4lt: in Leeds geschmiedet und geschliffen, mit zwei Jahren freier Reparatur.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Gartenwerkzeug, das h\u00e4lt"
+      ],
+      "images_without_alt": 0,
+      "lang": "de",
+      "viewport": true,
+      "word_count": 157,
+      "open_graph": {
+        "og:title": "Fernway Gartenwerkzeuge",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 5,
+      "size_bytes": 1537,
+      "depth": 1,
+      "inlinks": 1,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [],
+      "score": 100,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/discontinued-hoe",
+      "status": 404,
+      "title": "Page not found | Fernway",
+      "description": "Page not found: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Not found"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 12,
+      "open_graph": {
+        "og:title": "Page not found | Fernway",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 696,
+      "depth": null,
+      "inlinks": 0,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "http_error",
+          "severity": "error",
+          "message": "HTTP 404"
+        }
+      ],
+      "score": 80,
+      "indexable": false
+    },
+    {
+      "url": "https://www.fernway.example/garden-guide",
+      "status": 200,
+      "title": "A year in the garden | Fernway Garden Tools",
+      "description": "A year in the garden: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "A year in the garden"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 159,
+      "open_graph": {
+        "og:title": "A year in the garden | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1555,
+      "depth": null,
+      "inlinks": 0,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "orphan",
+          "severity": "warning",
+          "message": "No crawled page links here; only the sitemap knows it"
+        }
+      ],
+      "score": 93,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/pricing",
+      "status": 200,
+      "title": "Pricing | Fernway Garden Tools",
+      "description": null,
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Pricing",
+        "Plans"
+      ],
+      "images_without_alt": 1,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 156,
+      "open_graph": {
+        "og:title": "Pricing | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1430,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "description_missing",
+          "severity": "warning",
+          "message": "Missing meta description"
+        },
+        {
+          "code": "h1_multiple",
+          "severity": "notice",
+          "message": "2 <h1> tags"
+        },
+        {
+          "code": "image_alt",
+          "severity": "warning",
+          "message": "1 image(s) without alt text"
+        },
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        }
+      ],
+      "score": 82,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/team",
+      "status": 200,
+      "title": "Meet the whole Fernway Garden Tools team of makers, sharpeners, packers and gardeners in Leeds",
+      "description": "Meet the whole Fernway Garden Tools team of makers, sharpeners, packers and gardeners in Leeds: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [],
+      "images_without_alt": 0,
+      "lang": null,
+      "viewport": false,
+      "word_count": 158,
+      "open_graph": {},
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 8,
+      "size_bytes": 1472,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "title_length",
+          "severity": "warning",
+          "message": "Title is 94 characters (aim for 15-60)"
+        },
+        {
+          "code": "description_length",
+          "severity": "notice",
+          "message": "Meta description is 163 characters (aim for 50-160)"
+        },
+        {
+          "code": "h1_missing",
+          "severity": "warning",
+          "message": "No <h1>"
+        },
+        {
+          "code": "viewport_missing",
+          "severity": "warning",
+          "message": "No viewport meta tag, so phones show the desktop layout"
+        },
+        {
+          "code": "lang_missing",
+          "severity": "notice",
+          "message": "No lang attribute on <html>"
+        },
+        {
+          "code": "open_graph_missing",
+          "severity": "notice",
+          "message": "No Open Graph title and image for link previews"
+        },
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        }
+      ],
+      "score": 71,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/tools/",
+      "status": 200,
+      "title": "All tools | Fernway Garden Tools",
+      "description": "All tools: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "All tools"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 160,
+      "open_graph": {
+        "og:title": "All tools | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 7,
+      "size_bytes": 1651,
+      "depth": 1,
+      "inlinks": 17,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/tools/rakes",
+        "https://www.fernway.example/tools/pruners",
+        "https://www.fernway.example/tools/trowels",
+        "https://www.fernway.example/tools/shears",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [],
+      "score": 100,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/tools/pruners",
+      "status": 200,
+      "title": "Bypass pruners | Fernway Garden Tools",
+      "description": "Hand tools for small gardens and allotments.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Pruners"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 157,
+      "open_graph": {
+        "og:title": "Bypass pruners | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [
+        "Product"
+      ],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 11,
+      "size_bytes": 1643,
+      "depth": 2,
+      "inlinks": 1,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "description_length",
+          "severity": "notice",
+          "message": "Meta description is 44 characters (aim for 50-160)"
+        },
+        {
+          "code": "duplicate_description",
+          "severity": "notice",
+          "message": "Meta description also used on 1 other page(s)"
+        }
+      ],
+      "score": 96,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/tools/rakes",
+      "status": 200,
+      "title": "Forged steel rakes | Fernway Garden Tools",
+      "description": "Twelve-tine forged steel rakes with ash handles, made in Leeds and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Rakes"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 158,
+      "open_graph": {
+        "og:title": "Forged steel rakes | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [
+        "Product"
+      ],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 10,
+      "size_bytes": 1743,
+      "depth": 1,
+      "inlinks": 2,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [],
+      "score": 100,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/tools/shears",
+      "status": 200,
+      "title": "Hedge shears | Fernway Garden Tools",
+      "description": "Hedge shears: forged in Leeds, sharpened by hand and repaired free for two years.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Hedge shears"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 158,
+      "open_graph": {
+        "og:title": "Hedge shears | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 1,
+      "hreflang": {},
+      "response_ms": 1109,
+      "size_bytes": 1676,
+      "depth": 2,
+      "inlinks": 1,
+      "in_sitemap": true,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "structured_data_invalid",
+          "severity": "error",
+          "message": "1 JSON-LD block(s) that aren't valid JSON"
+        },
+        {
+          "code": "slow",
+          "severity": "warning",
+          "message": "Took 1109 ms to respond"
+        }
+      ],
+      "score": 73,
+      "indexable": true
+    },
+    {
+      "url": "https://www.fernway.example/tools/trowels",
+      "status": 200,
+      "title": "Trowels | Fernway Garden Tools",
+      "description": "Hand tools for small gardens and allotments.",
+      "canonical": null,
+      "noindex": false,
+      "h1": [
+        "Trowels"
+      ],
+      "images_without_alt": 0,
+      "lang": "en",
+      "viewport": true,
+      "word_count": 156,
+      "open_graph": {
+        "og:title": "Trowels | Fernway Garden Tools",
+        "og:image": "/og.jpg"
+      },
+      "structured_data": [],
+      "structured_data_errors": 0,
+      "hreflang": {},
+      "response_ms": 7,
+      "size_bytes": 1483,
+      "depth": 2,
+      "inlinks": 1,
+      "in_sitemap": false,
+      "links": [
+        "https://www.fernway.example/",
+        "https://www.fernway.example/tools/",
+        "https://www.fernway.example/care/sharpening",
+        "https://www.fernway.example/blog/",
+        "https://www.fernway.example/pricing",
+        "https://www.fernway.example/about",
+        "https://www.fernway.example/contact",
+        "https://www.fernway.example/cart/",
+        "https://www.fernway.example/team"
+      ],
+      "findings": [
+        {
+          "code": "description_length",
+          "severity": "notice",
+          "message": "Meta description is 44 characters (aim for 50-160)"
+        },
+        {
+          "code": "not_in_sitemap",
+          "severity": "notice",
+          "message": "Indexable, but missing from the sitemap"
+        },
+        {
+          "code": "duplicate_description",
+          "severity": "notice",
+          "message": "Meta description also used on 1 other page(s)"
+        }
+      ],
+      "score": 94,
+      "indexable": true
+    }
+  ],
+  "broken_links": [
+    [
+      "https://www.fernway.example/",
+      "https://www.fernway.example/catalogue-2026.pdf",
+      404
+    ],
+    [
+      "https://www.fernway.example/blog/spring-planting",
+      "https://www.fernway.example/blog/old-post",
+      404
+    ]
+  ],
+  "duplicate_titles": {
+    "Fernway Garden Tools": [
+      "https://www.fernway.example/",
+      "https://www.fernway.example/blog/spring-planting"
+    ]
+  },
+  "blocked_by_robots": [
+    "https://www.fernway.example/cart/"
+  ],
+  "redirects": {
+    "https://www.fernway.example/old/pricing.html": "https://www.fernway.example/pricing"
+  },
+  "sitemap_url": "https://www.fernway.example/sitemap.xml",
+  "sitemap_urls": [
+    "https://www.fernway.example/",
+    "https://www.fernway.example/de/",
+    "https://www.fernway.example/tools/",
+    "https://www.fernway.example/tools/rakes",
+    "https://www.fernway.example/tools/pruners",
+    "https://www.fernway.example/tools/shears",
+    "https://www.fernway.example/care/sharpening",
+    "https://www.fernway.example/blog/",
+    "https://www.fernway.example/about",
+    "https://www.fernway.example/garden-guide",
+    "https://www.fernway.example/discontinued-hoe"
+  ],
+  "seconds": 1.17,
+  "score": 88,
+  "counts": {
+    "error": 6,
+    "warning": 15,
+    "notice": 17
+  },
+  "generated": "2026-12-23T19:09:13+00:00",
+  "advice": {
+    "http_error": {
+      "title": "Page answers with an error",
+      "fix": "Fix the page or redirect it, and update links to it."
+    },
+    "broken_link": {
+      "title": "Links to a broken page",
+      "fix": "Point the link at a working page or remove it."
+    },
+    "title_missing": {
+      "title": "Missing title",
+      "fix": "Give every page a unique title of 15 to 60 characters."
+    },
+    "structured_data_invalid": {
+      "title": "Structured data that doesn't parse",
+      "fix": "Fix the JSON-LD so search engines can read it."
+    },
+    "title_length": {
+      "title": "Title too short or too long",
+      "fix": "Keep titles between 15 and 60 characters."
+    },
+    "description_missing": {
+      "title": "Missing meta description",
+      "fix": "Write a 50 to 160 character summary of the page."
+    },
+    "h1_missing": {
+      "title": "No main heading",
+      "fix": "Add one <h1> that says what the page is about."
+    },
+    "canonical_elsewhere": {
+      "title": "Canonical points to another page",
+      "fix": "Check this page shouldn't rank on its own."
+    },
+    "noindex": {
+      "title": "Kept out of search results",
+      "fix": "Remove noindex if the page should be found."
+    },
+    "image_alt": {
+      "title": "Images without alt text",
+      "fix": "Describe each image for screen readers and image search."
+    },
+    "viewport_missing": {
+      "title": "Not set up for phones",
+      "fix": "Add <meta name=\"viewport\" content=\"width=device-width\">."
+    },
+    "slow": {
+      "title": "Slow to respond",
+      "fix": "Cache the page or speed up the server; aim for under 800 ms."
+    },
+    "links_to_redirect": {
+      "title": "Links through a redirect",
+      "fix": "Link straight to the final URL to save a hop."
+    },
+    "orphan": {
+      "title": "No internal links to it",
+      "fix": "Link to the page from related pages, or drop it from the sitemap."
+    },
+    "sitemap_not_indexable": {
+      "title": "Sitemap lists a page that can't rank",
+      "fix": "List only indexable pages in the sitemap."
+    },
+    "hreflang_no_return": {
+      "title": "Language versions don't link back",
+      "fix": "Each language version must list the others."
+    },
+    "duplicate_title": {
+      "title": "Same title as other pages",
+      "fix": "Make each title describe its own page."
+    },
+    "description_length": {
+      "title": "Description too short or too long",
+      "fix": "Keep descriptions between 50 and 160 characters."
+    },
+    "h1_multiple": {
+      "title": "Several main headings",
+      "fix": "Keep one <h1>; use <h2> for sections."
+    },
+    "lang_missing": {
+      "title": "No page language",
+      "fix": "Add lang to <html>, for example lang=\"en\"."
+    },
+    "thin_content": {
+      "title": "Little text",
+      "fix": "Pages with very little text rarely rank; add useful content or merge them."
+    },
+    "open_graph_missing": {
+      "title": "No link preview",
+      "fix": "Add og:title and og:image so shared links show a card."
+    },
+    "deep": {
+      "title": "Many clicks from the start page",
+      "fix": "Link to it from higher up, such as a category page."
+    },
+    "not_in_sitemap": {
+      "title": "Missing from the sitemap",
+      "fix": "Add the page to the sitemap so it's found sooner."
+    },
+    "duplicate_description": {
+      "title": "Same description as other pages",
+      "fix": "Write a description for each page."
+    },
+    "heavy": {
+      "title": "Large HTML",
+      "fix": "Trim inline scripts and markup."
+    }
+  },
+  "redirect_checks": [
+    {
+      "source": "https://www.fernway.example/old/blog/spring",
+      "expected": "https://www.fernway.example/blog/spring-planting",
+      "chain": [
+        [
+          "https://www.fernway.example/old/blog/spring",
+          301
+        ],
+        [
+          "https://www.fernway.example/blog/spring-planting",
+          200
+        ]
+      ],
+      "problems": [],
+      "ok": true
+    },
+    {
+      "source": "https://www.fernway.example/old/pricing.html",
+      "expected": "https://www.fernway.example/pricing",
+      "chain": [
+        [
+          "https://www.fernway.example/old/pricing.html",
+          302
+        ],
+        [
+          "https://www.fernway.example/pricing",
+          200
+        ]
+      ],
+      "problems": [
+        "Temporary redirect (302); use 301 so rankings move"
+      ],
+      "ok": false
+    },
+    {
+      "source": "https://www.fernway.example/old/about-us",
+      "expected": "https://www.fernway.example/about",
+      "chain": [
+        [
+          "https://www.fernway.example/old/about-us",
+          301
+        ],
+        [
+          "https://www.fernway.example/old/about-us/",
+          301
+        ],
+        [
+          "https://www.fernway.example/about",
+          200
+        ]
+      ],
+      "problems": [
+        "Redirect chain of 2 hops; point it straight at the new URL"
+      ],
+      "ok": false
+    },
+    {
+      "source": "https://www.fernway.example/old/team",
+      "expected": "https://www.fernway.example/team",
+      "chain": [
+        [
+          "https://www.fernway.example/old/team",
+          301
+        ],
+        [
+          "https://www.fernway.example/team-page",
+          404
+        ]
+      ],
+      "problems": [
+        "Ends at https://www.fernway.example/team-page, expected https://www.fernway.example/team",
+        "Final page answers 404"
+      ],
+      "ok": false
+    },
+    {
+      "source": "https://www.fernway.example/old/contact",
+      "expected": "https://www.fernway.example/contact",
+      "chain": [
+        [
+          "https://www.fernway.example/old/contact",
+          200
+        ]
+      ],
+      "problems": [
+        "Answers 200, not a permanent redirect (301)",
+        "Ends at https://www.fernway.example/old/contact, expected https://www.fernway.example/contact"
+      ],
+      "ok": false
+    },
+    {
+      "source": "https://www.fernway.example/old/loop-a",
+      "expected": "https://www.fernway.example/",
+      "chain": [
+        [
+          "https://www.fernway.example/old/loop-a",
+          301
+        ],
+        [
+          "https://www.fernway.example/old/loop-b",
+          301
+        ],
+        [
+          "https://www.fernway.example/old/loop-a",
+          301
+        ],
+        [
+          "https://www.fernway.example/old/loop-b",
+          -1
+        ]
+      ],
+      "problems": [
+        "Redirect loop"
+      ],
+      "ok": false
+    }
+  ]
+}
