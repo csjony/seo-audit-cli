@@ -6,14 +6,14 @@ import asyncio
 import csv
 import json
 import sys
-from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from . import crawler, redirects, search_console
+from . import crawler, redirects, report, search_console
+from .pages import SEVERITIES
 
 app = typer.Typer(help="Technical SEO checks.", no_args_is_help=True)
 
@@ -24,24 +24,55 @@ def crawl(
     max_pages: Annotated[int, typer.Option(min=1, max=10_000)] = 200,
     concurrency: Annotated[int, typer.Option(min=1, max=20)] = 5,
     json_out: Annotated[Path | None, typer.Option("--json", help="Write the full report as JSON.")] = None,
+    html_out: Annotated[
+        Path | None, typer.Option("--html", help="Write a self-contained HTML report to share.")
+    ] = None,
+    redirect_map: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True, dir_okay=False, help="Also check a migration's redirect map (CSV) in the report."
+        ),
+    ] = None,
+    fail_on: Annotated[
+        str, typer.Option(help="Exit with 1 on findings of this severity or worse: error, warning or notice.")
+    ] = "warning",
 ) -> None:
-    """Crawl a site and list pages with problems, broken links and duplicate titles."""
+    """Crawl a site and report what hurts its search ranking, worst first, with a health score."""
+    if fail_on not in SEVERITIES:
+        raise typer.BadParameter("use error, warning or notice", param_hint="--fail-on")
     result = asyncio.run(crawler.crawl(url, max_pages, concurrency))
-    with_issues = [p for p in result.pages if p.issues]
+    checks = asyncio.run(redirects.check_map(redirects.load_map(redirect_map))) if redirect_map else None
+    counts = result.counts()
+    with_issues = [p for p in result.pages if p.findings]
     typer.echo(f"Crawled {len(result.pages)} pages, {len(with_issues)} with issues.")
-    for p in with_issues:
-        typer.echo(f"\n{p.url}")
-        for issue in p.issues:
-            typer.echo(f"  - {issue}")
+    typer.echo(
+        f"Health score {result.score}/100: {counts['error']} errors, {counts['warning']} warnings, "
+        f"{counts['notice']} notices."
+    )
+    rank = {s: i for i, s in enumerate(SEVERITIES)}
+    for p in sorted(with_issues, key=lambda p: (p.score, p.url)):
+        typer.echo(f"\n{p.url}  (score {p.score})")
+        for f in sorted(p.findings, key=lambda f: rank[f.severity]):
+            typer.echo(f"  - {f.severity:<7} {f.message}")
     if result.broken_links:
         typer.echo("\nBroken links:")
         for src, dst, status in result.broken_links:
             typer.echo(f"  {src} -> {dst} ({status or 'no response'})")
     for title, urls in result.duplicate_titles.items():
         typer.echo(f"\nDuplicate title '{title}' on {len(urls)} pages")
+    if result.sitemap_url:
+        typer.echo(f"\nSitemap {result.sitemap_url}: {len(result.sitemap_urls)} URLs")
+    if checks is not None:
+        failed = [r for r in checks if not r.ok]
+        typer.echo(f"\nRedirect map: {len(checks) - len(failed)} correct, {len(failed)} with problems.")
     if json_out:
-        json_out.write_text(json.dumps(asdict(result), indent=2), encoding="utf-8")
-    raise typer.Exit(1 if with_issues or result.broken_links else 0)
+        json_out.write_text(json.dumps(report.to_dict(result, checks), indent=2), encoding="utf-8")
+    if html_out:
+        html_out.write_text(report.render_html(result, checks), encoding="utf-8")
+        typer.echo(f"\nHTML report: {html_out}")
+    worst = rank[fail_on]
+    failing = any(rank[f.severity] <= worst for p in result.pages for f in p.findings)
+    raise typer.Exit(1 if failing or (checks and any(not r.ok for r in checks)) else 0)
 
 
 @app.command("redirects")

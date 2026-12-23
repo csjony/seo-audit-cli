@@ -3,31 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>seo-audit-cli: technical SEO checks from the command line</title>
-<meta name="description" content="A Python CLI that crawls a site for SEO problems, checks a migration's 301 redirect map, and compares Google Search Console data before and after.">
+<title>seo-audit-cli: technical SEO audits from the command line</title>
+<meta name="description" content="A Python CLI that crawls a site for SEO problems, scores its health, writes a shareable HTML report, checks a migration's 301 redirect map, and compares Google Search Console data before and after.">
 <link rel="stylesheet" href="demo.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="./">seo-audit-cli <small>technical SEO checks</small></a>
-  <nav><a href="https://github.com/csjony/seo-audit-cli">Source on GitHub</a></nav>
+  <a class="brand" href="./">seo-audit-cli <small>technical SEO audits</small></a>
+  <nav><a href="#report">The report</a><a href="#terminal">Terminal output</a><a href="#checks">What it checks</a><a href="https://github.com/csjony/seo-audit-cli">Source on GitHub</a></nav>
 </div></header>
 <main class="wrap">
   <section class="hero">
     <h1>Find what's hurting a site's search ranking before a deploy goes out.</h1>
-    <p>A Python command-line tool: it crawls a site for missing titles, broken links, stray noindex tags and duplicate titles, checks every line of a migration's redirect map for 302s, chains, loops and wrong targets, and pulls Google Search Console data to show which pages lost clicks. It exits with 1 on any problem, so it can stop a deploy.</p>
-    <div class="chips"><span class="chip">Python 3.12</span><span class="chip">httpx, asyncio</span><span class="chip">Beautiful Soup</span><span class="chip">Typer</span><span class="chip">Search Console API</span><span class="chip">pytest, respx</span><span class="chip">mypy</span></div>
+    <p>A Python command-line tool. It crawls a site and its sitemap, finds broken links, orphan pages, redirect hops, duplicate titles, broken structured data, missing language links and slow pages, gives every page and the whole site a health score, and writes one HTML report to share. It also checks every line of a migration's redirect map and pulls Google Search Console data to show which pages lost clicks. It exits with 1 on problems, so it can stop a deploy.</p>
+    <div class="chips"><span class="chip">Python 3.12</span><span class="chip">httpx, asyncio</span><span class="chip">Beautiful Soup</span><span class="chip">Typer</span><span class="chip">Search Console API</span><span class="chip">pytest, respx</span><span class="chip">mypy strict</span></div>
   </section>
-  <section>
-    <h2>A real run</h2>
-    <p class="muted">CI starts a small made-up shop website with typical problems, then runs the tool against it. This is the unedited output, from {{WHEN}}; only the local address is shown as www.fernway.example.</p>
-    <h3>Crawl</h3>
+
+  <section id="report" class="panel">
+    <h2>A real audit of a made-up shop</h2>
+    <p class="muted small">CI starts a small garden tool shop's website with the problems real sites have, runs the tool against it with its redirect map, and publishes what comes out, from {{WHEN}}. Only the local address is shown as www.fernway.example.</p>
+    <div class="score">
+      <div class="big">{{SCORE}}<small> / 100 health</small></div>
+      <div class="stats" style="flex:1">
+        <div class="stat"><b>{{PAGES}}</b><span>pages crawled</span></div>
+        <div class="stat err"><b>{{ERRORS}}</b><span>errors</span></div>
+        <div class="stat warn"><b>{{WARNINGS}}</b><span>warnings</span></div>
+        <div class="stat"><b>{{NOTICES}}</b><span>notices</span></div>
+      </div>
+      <a class="btn" href="report.html">Open the full report</a>
+    </div>
+    <p class="muted small" style="margin-top:14px">The report below is the single HTML file the tool wrote (<code>--html report.html</code>), ready to send to a client or a team. Click an issue to see its pages, and a page to see everything found on it.</p>
+    <iframe class="frame" src="report.html" title="The HTML report"></iframe>
+  </section>
+
+  <section id="terminal">
+    <h2>In the terminal</h2>
+    <h3>Crawl, with the migration's redirect map</h3>
     {{CRAWL}}
-    <h3>Redirect map after a migration</h3>
-    <p class="muted">The map it checked: <a href="redirect-map.csv">redirect-map.csv</a></p>
+    <h3>The redirect map on its own</h3>
+    <p class="muted small">The map it checked: <a href="redirect-map.csv">redirect-map.csv</a>. Every old URL should answer one permanent 301 to its new URL, which should answer 200.</p>
     {{REDIRECTS}}
   </section>
+
+  <section id="checks" class="panel">
+    <h2>What it checks</h2>
+    <ul class="checks">
+      <li>Pages that answer 4xx or 5xx, and every link to them</li>
+      <li>Missing, short or long titles and meta descriptions</li>
+      <li>Titles and descriptions shared by several pages</li>
+      <li>No main heading, or several</li>
+      <li>Canonicals that point elsewhere, and noindex in the page or header</li>
+      <li>Images without alt text</li>
+      <li>JSON-LD structured data that doesn't parse, and the schema types found</li>
+      <li>hreflang language versions that don't link back</li>
+      <li>No viewport tag for phones, no page language</li>
+      <li>Thin pages, slow responses and heavy HTML</li>
+      <li>No Open Graph title and image for link previews</li>
+      <li>Internal links that go through a redirect</li>
+      <li>Orphan pages only the sitemap knows about</li>
+      <li>Sitemap entries that can't rank, and indexable pages missing from it</li>
+      <li>Pages more than three clicks from the start page</li>
+      <li>robots.txt rules, followed while crawling</li>
+      <li>Redirect maps: 302s, chains, loops, wrong targets and 404s</li>
+      <li>Search Console: pages or queries that lost the most clicks</li>
+    </ul>
+  </section>
 </main>
-<footer class="wrap">seo-audit-cli is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering.</footer>
+<footer class="wrap">seo-audit-cli is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering. Fernway Garden Tools is made up.</footer>
 </body>
 </html>

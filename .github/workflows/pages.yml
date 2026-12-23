@@ -26,7 +26,18 @@ jobs:
           python demo/server.py 8099 &
           sleep 1
           python demo/build.py site
-          grep -q "Duplicate title" site/index.html
+          grep -q "Health score" site/index.html
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the HTML report in a browser
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          mkdir -p site/shots
+          (cd site && python3 -m http.server 8080 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/scripts/shots.mjs http://localhost:8080/ site/shots
       - name: Publish to GitHub Pages
         if: github.ref == 'refs/heads/main'
         run: |

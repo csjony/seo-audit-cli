@@ -1,10 +1,13 @@
 from seo_audit.pages import analyse, normalise
 
 DESCRIPTION = "Compact rakes, trowels and pruners chosen for balconies and small gardens, with sizes."
-GOOD = f"""<html><head><title>Garden tools for small spaces</title>
+BODY_TEXT = "Small gardens need tools that fold away and still do the job well. " * 12
+GOOD = f"""<html lang="en"><head><title>Garden tools for small spaces</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{DESCRIPTION}">
+<meta property="og:title" content="Garden tools"><meta property="og:image" content="/og.jpg">
 <link rel="canonical" href="/tools/"></head>
-<body><h1>Garden tools</h1><img src="a.jpg" alt="A trowel">
+<body><h1>Garden tools</h1><p>{BODY_TEXT}</p><img src="a.jpg" alt="A trowel">
 <a href="/tools/rakes#top">Rakes</a> <a href="https://other.example/x">Elsewhere</a>
 <a href="mailto:hi@example.com">Mail</a></body></html>"""
 
@@ -12,6 +15,8 @@ GOOD = f"""<html><head><title>Garden tools for small spaces</title>
 def test_a_clean_page_has_no_issues_and_links_are_normalised():
     r = analyse("https://shop.example/tools/", 200, GOOD)
     assert r.issues == []
+    assert r.score == 100
+    assert r.word_count > 120
     assert r.canonical == "https://shop.example/tools/"
     assert r.links == ["https://shop.example/tools/rakes", "https://other.example/x"]
 
@@ -41,3 +46,28 @@ def test_error_pages_report_only_the_status():
 def test_normalise():
     assert normalise("https://a.example") == "https://a.example/"
     assert normalise("https://a.example/p#frag") == "https://a.example/p"
+
+
+def test_reads_structured_data_hreflang_and_scores_by_severity():
+    html = """<html><head><title>Rakes and leaf grabbers</title>
+    <link rel="alternate" hreflang="de" href="/de/rakes">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [
+      {"@type": "Product"}, {"@type": ["BreadcrumbList", "Thing"]}]}</script>
+    <script type="application/ld+json">{"@type": "Offer",}</script>
+    </head><body><h1>Rakes</h1>
+    <script>var words = "these are not counted";</script>Three words here</body></html>"""
+    r = analyse("https://shop.example/rakes", 200, html, response_ms=1250)
+    assert r.structured_data == ["Product", "BreadcrumbList", "Thing"]
+    assert r.structured_data_errors == 1
+    assert r.hreflang == {"de": "https://shop.example/de/rakes"}
+    assert r.word_count == 4  # "Rakes" plus the text, never the script
+    codes = {f.code: f.severity for f in r.findings}
+    assert codes["structured_data_invalid"] == "error"
+    assert codes["slow"] == "warning"
+    assert codes["viewport_missing"] == "warning"
+    assert codes["lang_missing"] == "notice"
+    assert codes["thin_content"] == "notice"
+    errors = sum(f.severity == "error" for f in r.findings)
+    warnings = sum(f.severity == "warning" for f in r.findings)
+    notices = sum(f.severity == "notice" for f in r.findings)
+    assert r.score == 100 - 20 * errors - 7 * warnings - 2 * notices

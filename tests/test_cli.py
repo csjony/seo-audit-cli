@@ -24,3 +24,36 @@ def test_redirects_command_exit_code_and_csv(tmp_path: Path):
     assert "1 correct, 1 with problems" in result.output
     assert "Temporary redirect (302)" in result.output
     assert out.read_text().splitlines()[0] == "from,expected,final,hops,ok,problems"
+
+
+@respx.mock
+def test_crawl_writes_json_and_html_reports_and_fail_on(tmp_path: Path):
+    import json
+
+    html = {"content-type": "text/html"}
+    respx.get("https://tiny.example/robots.txt").respond(404)
+    respx.get("https://tiny.example/sitemap.xml").respond(404)
+    respx.get("https://tiny.example/").respond(
+        200,
+        headers=html,
+        text="<html><head><title>Tiny <script>alert(1)</script> site</title></head>"
+        "<body><h1>Hi</h1></body></html>",
+    )
+    out_json, out_html = tmp_path / "r.json", tmp_path / "r.html"
+
+    result = CliRunner().invoke(
+        app, ["crawl", "https://tiny.example/", "--json", str(out_json), "--html", str(out_html)]
+    )
+
+    assert result.exit_code == 1  # warnings fail by default
+    assert "Health score" in result.output
+    data = json.loads(out_json.read_text())
+    assert data["pages"][0]["score"] == data["score"] < 100
+    page = out_html.read_text()
+    assert '"start_url": "https://tiny.example/"' in page
+    assert "</script>alert" not in page and "<\\/script>" in page  # page text can't close the data script
+
+    only_errors = CliRunner().invoke(app, ["crawl", "https://tiny.example/", "--fail-on", "error"])
+    assert only_errors.exit_code == 0
+    bad = CliRunner().invoke(app, ["crawl", "https://tiny.example/", "--fail-on", "everything"])
+    assert bad.exit_code == 2
