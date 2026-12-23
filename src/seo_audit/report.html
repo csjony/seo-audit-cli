@@ -16,8 +16,8 @@ header { display:flex; gap:24px; align-items:center; flex-wrap:wrap; margin-bott
 header h1 { margin:0; font-size:22px; } header p { margin:2px 0 0; color:var(--muted); }
 .ring { width:112px; height:112px; position:relative; flex:none; }
 .ring svg { transform:rotate(-90deg); }
-.ring b { position:absolute; inset:0; display:grid; place-items:center; font-size:30px; }
-.ring small { position:absolute; bottom:18px; width:100%; text-align:center; color:var(--muted); font-size:11px; }
+.ring .in { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ring b { font-size:30px; line-height:1; } .ring small { color:var(--muted); font-size:10.5px; margin-top:3px; }
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:0 0 20px; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
 .card b { display:block; font-size:22px; } .card span { color:var(--muted); font-size:12.5px; }
@@ -102,7 +102,7 @@ const circ = 2 * Math.PI * 48;
 const color = D.score >= 85 ? "var(--ok)" : D.score >= 60 ? "var(--warn)" : "var(--err)";
 $("ring").innerHTML = `<svg width="112" height="112"><circle cx="56" cy="56" r="48" fill="none" stroke="var(--line)" stroke-width="10"/>
   <circle cx="56" cy="56" r="48" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(circ * D.score) / 100} ${circ}"/></svg>
-  <b>${D.score}</b><small>health score</small>`;
+  <div class="in"><b>${D.score}</b><small>health score</small></div>`;
 
 const ok = D.pages.filter((p) => p.status < 300);
 const avgMs = ok.length ? Math.round(ok.reduce((s, p) => s + (p.response_ms || 0), 0) / ok.length) : 0;
