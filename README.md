@@ -17,7 +17,7 @@
 
 </div>
 
-> Portfolio project, built with AI-assisted engineering. I designed it, reviewed every file and can walk through any part of it.
+> Portfolio project, built with AI-assisted engineering..
 
 ![SEO audit walkthrough: the site report with its health score, and a page's findings](docs/walkthrough.gif)
 
