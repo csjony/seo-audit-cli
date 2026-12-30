@@ -6,7 +6,7 @@
 .lead h1 { font-size:clamp(28px,4.2vw,42px); line-height:1.12; letter-spacing:-1px; font-weight:700; max-width:21ch; padding-top:34px; text-wrap:balance; }
 .lead .run { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-top:20px; padding-bottom:32px; }
 .lead code { font:15px/1.4 var(--mono); background:#072a1b; border-radius:9px; padding:10px 14px; overflow-wrap:anywhere; }
-.lead .run span { color:#c9efd9; }
+.lead .run > span { color:#c9efd9; } .lead .flag { white-space:nowrap; }
 .term { background:#0f1f17; color:#dbe8df; border-radius:14px; padding:18px 20px; font:14px/1.6 var(--mono); overflow:auto; max-height:460px; margin:12px 0 22px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .term .cmd { color:#fff; font-weight:700; } .term .url { color:#9fd8ba; } .term .bad { color:#ff9d92; } .term .warn { color:#f5c36b; } .term .dim { color:#a3b5a9; }
 .run2 details { border-top:1px solid var(--line); padding:12px 0; } .run2 summary { cursor:pointer; font-weight:600; color:var(--link); }
@@ -14,5 +14,5 @@
 <header class="lead">
   <div class="wrap row"><span>SEO audit</span><a href="https://github.com/csjony/seo-audit-cli">Source on GitHub</a></div>
   <div class="wrap"><h1>One command finds what's hurting a site in search.</h1></div>
-  <div class="wrap run"><code>seo-audit crawl {{SHOWN}} --html report.html</code><span>wrote the report below. The shop and its faults are made up.</span></div>
+  <div class="wrap run"><code>seo-audit crawl {{SHOWN}} <span class="flag">--html report.html</span></code><span>wrote the report below. The shop and its faults are made up.</span></div>
 </header>
