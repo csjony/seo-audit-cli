@@ -19,7 +19,7 @@
 
 > Portfolio project, built with AI-assisted engineering.
 
-![SEO audit walkthrough: the site report with its health score, and a page's findings](docs/walkthrough.gif)
+![SEO audit walkthrough: the report with its score, what to fix first, and one page as it looks in search results](docs/walkthrough.gif)
 
 The demo is the report itself: CI crawls a made-up shop with the problems real sites have, every morning and on every push, and publishes what the tool wrote.
 
