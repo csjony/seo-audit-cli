@@ -9,6 +9,7 @@ from importlib.resources import files
 from typing import Any
 
 from .crawler import CrawlResult
+from .pages import PageReport
 from .redirects import RedirectCheck
 
 # What each finding means and what to do about it, shown in the HTML report.
@@ -59,6 +60,47 @@ ADVICE: dict[str, tuple[str, str]] = {
     "heavy": ("Large HTML", "Trim inline scripts and markup."),
 }
 
+# The four gauges at the top of the report: which findings count towards each.
+AREAS: dict[str, tuple[str, frozenset[str]]] = {
+    "Can be found": (
+        "Reachable, indexable and in the sitemap",
+        frozenset(
+            {"http_error", "noindex", "canonical_elsewhere", "orphan", "sitemap_not_indexable"}
+            | {"not_in_sitemap", "hreflang_no_return", "deep"}
+        ),
+    ),
+    "Titles and text": (
+        "What people read in the results and on the page",
+        frozenset(
+            {"title_missing", "title_length", "duplicate_title", "description_missing", "description_length"}
+            | {
+                "duplicate_description",
+                "h1_missing",
+                "h1_multiple",
+                "thin_content",
+                "image_alt",
+                "lang_missing",
+            }
+        ),
+    ),
+    "Links": ("Links that work, straight to the page", frozenset({"broken_link", "links_to_redirect"})),
+    "Speed and display": (
+        "Quick, ready for phones, and shown well when shared",
+        frozenset({"slow", "heavy", "viewport_missing", "open_graph_missing", "structured_data_invalid"}),
+    ),
+}
+
+
+def area_scores(pages: list[PageReport]) -> list[dict[str, Any]]:
+    """For each area, the share of pages with no error or warning in it, as a percentage."""
+    areas = []
+    for name, (about, codes) in AREAS.items():
+        clean = sum(
+            1 for p in pages if not any(f.code in codes and f.severity != "notice" for f in p.findings)
+        )
+        areas.append({"name": name, "about": about, "score": 100 * clean // len(pages) if pages else 100})
+    return areas
+
 
 def to_dict(result: CrawlResult, redirect_checks: list[RedirectCheck] | None = None) -> dict[str, Any]:
     data = asdict(result)
@@ -67,6 +109,7 @@ def to_dict(result: CrawlResult, redirect_checks: list[RedirectCheck] | None = N
         raw["indexable"] = page.indexable
     data["score"] = result.score
     data["counts"] = result.counts()
+    data["areas"] = area_scores(result.pages)
     data["generated"] = datetime.now(UTC).isoformat(timespec="seconds")
     data["advice"] = {code: {"title": t, "fix": fix} for code, (t, fix) in ADVICE.items()}
     if redirect_checks is not None:

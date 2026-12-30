@@ -4,7 +4,7 @@
 
 **A technical SEO crawler for the command line: a health score, errors and warnings per page, redirect checks for migrations, and a shareable HTML report.**
 
-<p><a href="https://csjony.github.io/seo-audit-cli/"><img alt="See a report" src="https://img.shields.io/badge/See%20a%20report-from%20the%20last%20push-1e293b?style=for-the-badge"></a></p>
+<p><a href="https://csjony.github.io/seo-audit-cli/"><img alt="See a report" src="https://img.shields.io/badge/See%20a%20report-fresh%20every%20morning-0c3b28?style=for-the-badge"></a></p>
 
 <p><a href="https://github.com/csjony/seo-audit-cli/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/csjony/seo-audit-cli/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/csjony/seo-audit-cli/actions/workflows/pages.yml"><img alt="Demo site build" src="https://github.com/csjony/seo-audit-cli/actions/workflows/pages.yml/badge.svg"></a><br>
@@ -21,7 +21,7 @@
 
 ![SEO audit walkthrough: the site report with its health score, and a page's findings](docs/walkthrough.gif)
 
-CI crawls a made-up site with real problems on every push and publishes the HTML report.
+The demo is the report itself: CI crawls a made-up shop with the problems real sites have, every morning and on every push, and publishes what the tool wrote.
 
 ## For reviewers
 

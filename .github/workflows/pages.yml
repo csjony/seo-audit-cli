@@ -3,6 +3,8 @@ name: Demo site
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "15 5 * * *" # a fresh crawl every morning, so the report is never old
   workflow_dispatch:
 
 permissions:
@@ -26,7 +28,7 @@ jobs:
           python demo/server.py 8099 &
           sleep 1
           python demo/build.py site
-          grep -q "Health score" site/index.html
+          grep -q "fernway.example" site/index.html
       - uses: actions/setup-node@v5
         with:
           node-version: 22

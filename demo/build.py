@@ -6,13 +6,15 @@ Usage: python demo/build.py <out-dir>   (with demo/server.py running on port 809
 import html
 import json
 import re
+import shutil
 import subprocess
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 HERE = Path(__file__).parent
 LOCAL = "http://127.0.0.1:8099"
+TITLE = """<title>SEO audit: one command finds what's hurting a site in search</title>
+<meta name="description" content="A command-line tool that crawls a site, scores its health and writes a report of broken links, missing titles, slow pages and bad redirects to share.">"""
 SHOWN = "https://www.fernway.example"  # how the demo site is named on the page
 
 
@@ -35,7 +37,7 @@ def colour(text: str) -> str:
 
 def block(command: str, output: str, code: int) -> str:
     return (
-        f'<pre class="term"><span class="cmd">$ {html.escape(command)}</span>\n{colour(output)}\n'
+        f'<pre class="term" tabindex="0"><span class="cmd">$ {html.escape(command)}</span>\n{colour(output)}\n'
         f'<span class="dim">(exit code {code})</span></pre>'
     )
 
@@ -56,23 +58,25 @@ def main() -> None:
         f.write_text(f.read_text().replace(LOCAL, SHOWN))
     data = json.loads(report_json.read_text())
 
-    page = (HERE / "index.html").read_text()
-    page = page.replace("{{SCORE}}", str(data["score"]))
-    page = page.replace("{{PAGES}}", str(len(data["pages"])))
-    for sev in ("error", "warning", "notice"):
-        page = page.replace("{{" + sev.upper() + "S}}", str(data["counts"][sev]))
-    page = page.replace(
+    # The demo page is the report itself, with a line of introduction and the terminal output.
+    intro = (HERE / "intro.html").read_text().replace("{{SHOWN}}", SHOWN)
+    outro = (HERE / "outro.html").read_text()
+    outro = outro.replace(
         "{{CRAWL}}",
         block(
             f"seo-audit crawl {SHOWN}/ --redirect-map redirect-map.csv --html report.html", crawl, crawl_code
         ),
     )
-    page = page.replace(
+    outro = outro.replace(
         "{{REDIRECTS}}", block("seo-audit redirects redirect-map.csv", redirects, redirects_code)
     )
-    page = page.replace("{{WHEN}}", datetime.now(UTC).strftime("%d %b %Y, %H:%M UTC"))
+    page = report_html.read_text().replace("<!--INTRO-->", intro).replace("<!--OUTRO-->", outro)
+    # One main heading per page: the introduction has it here.
+    page = page.replace('<h1 class="site" id="site"></h1>', '<h2 class="site" id="site"></h2>')
+    page = page.replace("<title>SEO audit</title>", TITLE)
+    page = page.replace("document.title = `SEO audit: ${host}`;", "")
     (out / "index.html").write_text(page)
-    (out / "demo.css").write_text((HERE / "demo.css").read_text())
+    shutil.copytree(HERE / "fonts", out / "fonts", dirs_exist_ok=True)
     (out / "redirect-map.csv").write_text((HERE / "redirect-map.csv").read_text().replace(LOCAL, SHOWN))
     print(f"score {data['score']}, {len(data['pages'])} pages, counts {data['counts']}")
 

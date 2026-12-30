@@ -5,86 +5,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEO audit</title>
 <style>
-:root { --bg:#f6f7f9; --card:#fff; --line:#e4e7ec; --text:#101828; --muted:#667085; --accent:#3a5bd9;
-  --err:#d92d20; --warn:#dc6803; --note:#475467; --ok:#079455; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-@media (prefers-color-scheme: dark) { :root { --bg:#0c111d; --card:#161b26; --line:#2a3242; --text:#f0f2f5; --muted:#94a0b8;
-  --accent:#7a9bff; --err:#f97066; --warn:#fdb022; --note:#a4adbd; --ok:#47cd89; } }
-* { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-.wrap { max-width:1180px; margin:0 auto; padding:24px 20px 60px; }
-header { display:flex; gap:24px; align-items:center; flex-wrap:wrap; margin-bottom:20px; }
-header h1 { margin:0; font-size:22px; } header p { margin:2px 0 0; color:var(--muted); }
-.ring { width:112px; height:112px; position:relative; flex:none; }
-.ring svg { transform:rotate(-90deg); }
-.ring .in { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.ring b { font-size:30px; line-height:1; } .ring small { color:var(--muted); font-size:10.5px; margin-top:3px; }
-.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:0 0 20px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
-.card b { display:block; font-size:22px; } .card span { color:var(--muted); font-size:12.5px; }
-.card.err b { color:var(--err); } .card.warn b { color:var(--warn); } .card.note b { color:var(--note); }
-section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:0 0 18px; }
-h2 { font-size:16px; margin:0 0 12px; } h2 small { color:var(--muted); font-weight:400; font-size:13px; margin-left:6px; }
-.sev { display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; padding:2px 7px; border-radius:5px; }
-.sev.error { color:var(--err); background:color-mix(in srgb,var(--err) 12%,transparent); }
-.sev.warning { color:var(--warn); background:color-mix(in srgb,var(--warn) 14%,transparent); }
-.sev.notice { color:var(--note); background:color-mix(in srgb,var(--note) 14%,transparent); }
-.issues { display:grid; gap:8px; }
-.issue { display:grid; grid-template-columns:82px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 12px;
-  border:1px solid var(--line); border-radius:10px; cursor:pointer; background:none; color:inherit; font:inherit; text-align:left; width:100%; }
-.issue:hover, .issue.on { border-color:var(--accent); }
-.issue .t { font-weight:600; } .issue .f { color:var(--muted); font-size:13px; }
-.issue .n { font-size:13px; color:var(--muted); white-space:nowrap; }
-.tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center; }
-.tools input { flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:inherit; font:inherit; }
-.tools button, .pill { padding:6px 11px; border:1px solid var(--line); border-radius:999px; background:none; color:inherit; font:inherit; font-size:13px; cursor:pointer; }
-.tools button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
-.pill { cursor:default; }
-table { width:100%; border-collapse:collapse; font-size:13px; }
-th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
-th { color:var(--muted); font-weight:600; font-size:12px; cursor:pointer; user-select:none; white-space:nowrap; }
-th.num, td.num { text-align:right; }
-tbody tr.row { cursor:pointer; } tbody tr.row:hover { background:color-mix(in srgb,var(--accent) 6%,transparent); }
-td.url { font-family:var(--mono); font-size:12.5px; word-break:break-all; }
-.score { font-weight:700; } .s-good { color:var(--ok); } .s-mid { color:var(--warn); } .s-bad { color:var(--err); }
-.dots span { display:inline-block; min-width:20px; text-align:center; border-radius:4px; font-size:11.5px; font-weight:700; margin-right:2px; }
-.detail td { background:var(--bg); }
-.kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:4px 14px; margin:4px 0 10px; }
-.kv dt { color:var(--muted); } .kv dd { margin:0; word-break:break-word; }
-.findings { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
-.findings li { display:flex; gap:8px; align-items:baseline; } .findings .fix { color:var(--muted); }
-.code { font-family:var(--mono); font-size:12.5px; }
-.chain { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-family:var(--mono); font-size:12px; }
-.chain span { padding:1px 6px; border-radius:4px; background:var(--bg); border:1px solid var(--line); }
-.chain .st { font-weight:700; } .chain .bad { color:var(--err); }
-.bars { display:grid; gap:6px; } .bar { display:grid; grid-template-columns:120px minmax(0,1fr) 40px; gap:10px; align-items:center; font-size:13px; }
-.bar i { display:block; height:10px; border-radius:5px; background:var(--accent); }
-.two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; } @media (max-width:860px) { .two { grid-template-columns:1fr; } }
-.ok { color:var(--ok); } .muted { color:var(--muted); }
-footer { color:var(--muted); font-size:12.5px; text-align:center; }
+:root { --bg:#fff; --soft:#f4f6f3; --line:#dfe4dc; --ink:#18211b; --muted:#59645c; --link:#0b5d3b;
+  --err:#bd2318; --err-bg:#fdecea; --warn:#8f5200; --warn-bg:#fdf1dc; --note:#4a5a68; --note-bg:#eaf0f4; --ok:#0b7a48; --ok-bg:#e4f5ec;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+button, input { font:inherit; color:inherit; } button { cursor:pointer; }
+h1,h2,h3,p,ul,dl,dd { margin:0; } a { color:var(--link); }
+:focus-visible { outline:3px solid #7cc3a0; outline-offset:2px; border-radius:6px; }
+.wrap { max-width:1160px; margin:0 auto; padding:0 28px; }
+.muted { color:var(--muted); } .ok { color:var(--ok); }
+
+/* The verdict */
+.verdict { display:grid; grid-template-columns:auto minmax(0,1fr); gap:44px; align-items:center; padding-top:36px; padding-bottom:32px; }
+.gauge { position:relative; display:grid; place-items:center; }
+.gauge svg { display:block; transform:rotate(-90deg); }
+.gauge b { position:absolute; font-weight:650; font-variant-numeric:tabular-nums; }
+#main-gauge b { font-size:58px; letter-spacing:-2px; }
+.verdict .site { font-size:30px; line-height:1.2; letter-spacing:-.6px; font-weight:680; }
+.verdict .when { margin-top:6px; color:var(--muted); }
+.areas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; margin-top:26px; }
+.area { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:center; }
+.area .gauge b { font-size:17px; } .key { font-size:14px; } .area h2 { font-size:16px; font-weight:650; line-height:1.25; } .area p { font-size:14px; line-height:1.35; color:var(--muted); margin-top:2px; }
+
+/* What to fix, and the pages it's on */
+.fix { background:var(--soft); padding:32px 0 36px; }
+.head { display:flex; justify-content:space-between; align-items:center; gap:12px 20px; flex-wrap:wrap; margin-bottom:16px; }
+.head h2, .plain h2 { font-size:22px; font-weight:680; letter-spacing:-.3px; }
+.seg { display:flex; background:#e4e9e1; border-radius:10px; padding:3px; }
+.seg button { border:0; background:none; border-radius:8px; padding:5px 13px; font-size:15px; } .seg button[aria-pressed=true] { background:#fff; font-weight:600; }
+.split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:22px; align-items:start; }
+.issues { display:grid; gap:2px; background:#fff; border-radius:14px; padding:6px; }
+.issue { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:12px; align-items:center; border:0; background:none; border-radius:9px; padding:10px 12px; text-align:left; }
+.issue:hover { background:var(--soft); } .issue[aria-pressed=true] { background:var(--ink); color:#fff; } .issue[aria-pressed=true] .n { color:#d5dcd6; }
+.issue .n { color:var(--muted); font-size:14px; white-space:nowrap; }
+.more { border:0; background:none; color:var(--link); font-weight:600; padding:11px 12px 9px; text-align:left; }
+.dot { width:11px; height:11px; background:var(--note); border-radius:50%; } .dot.error { background:#d63a2d; border-radius:2px; transform:rotate(45deg); } .dot.warning { background:#e08a00; border-radius:2px; }
+.issue[aria-pressed=true] .dot.notice { background:#a9bccb; }
+.panel { background:#fff; border-radius:14px; padding:22px 24px; position:sticky; top:16px; }
+.panel h3 { font-size:20px; letter-spacing:-.2px; margin-top:8px; } .panel .do { margin-top:6px; max-width:58ch; }
+.panel ul { list-style:none; padding:0; margin-top:16px; }
+.panel li { border-top:1px solid var(--line); padding:9px 0; } .panel li small { display:block; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
+.sev { display:inline-block; font-size:14px; font-weight:600; padding:1px 9px; border-radius:6px; white-space:nowrap; }
+.sev.error { color:var(--err); background:var(--err-bg); } .sev.warning { color:var(--warn); background:var(--warn-bg); } .sev.notice { color:var(--note); background:var(--note-bg); }
+.pagelink { border:0; background:none; padding:0; color:var(--link); font-weight:600; text-decoration:underline; text-underline-offset:3px; text-align:left; overflow-wrap:anywhere; }
+
+/* Pages */
+.plain { padding:36px 0 8px; }
+.search { flex:1; max-width:340px; min-width:200px; padding:8px 14px; border:1px solid #b9c3bb; border-radius:10px; background:#fff; }
+.scroll { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th, td { text-align:left; padding:10px 14px 10px 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+th { font-weight:500; color:var(--muted); font-size:14px; white-space:nowrap; } th button { border:0; background:none; padding:0; color:inherit; }
+th[aria-sort] button { color:var(--ink); font-weight:650; }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } td .t { display:block; color:var(--muted); font-size:14px; }
+.score { display:inline-block; min-width:40px; text-align:center; font-weight:650; border-radius:7px; padding:2px 6px; }
+.good { color:var(--ok); background:var(--ok-bg); } .mid { color:var(--warn); background:var(--warn-bg); } .bad { color:var(--err); background:var(--err-bg); }
+.two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:48px; }
+.two h2, #redirects-box h2 { margin-bottom:12px; }
+.bars { display:grid; gap:9px; margin-bottom:14px; } .bar { display:grid; grid-template-columns:120px minmax(0,1fr); gap:12px; align-items:center; }
+.bar span { display:flex; align-items:center; gap:9px; } .bar i { display:block; height:16px; border-radius:4px; background:#2d8a5f; }
+.hops { display:flex; flex-wrap:wrap; gap:5px; align-items:center; } .hops .st { font-weight:650; border-radius:6px; padding:0 7px; background:var(--ok-bg); color:var(--ok); } .hops .st.bad { background:var(--err-bg); color:var(--err); }
+footer { color:var(--muted); font-size:15px; padding:30px 0 40px; }
+
+/* One page, opened */
+dialog { border:0; padding:0; border-radius:18px; width:min(760px,calc(100vw - 28px)); max-height:88vh; color:var(--ink); }
+dialog::backdrop { background:rgb(20 34 26 / .55); }
+.sheet { padding:24px 28px 28px; } .sheet .bar1 { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; }
+.sheet h2 { font-size:21px; overflow-wrap:anywhere; } .sheet h3 { font-size:16px; margin:22px 0 8px; }
+.close { border:1px solid var(--line); background:#fff; border-radius:9px; padding:5px 14px; }
+.snippet { border:1px solid var(--line); border-radius:12px; padding:14px 18px; }
+.snippet .u { font-size:14px; color:var(--muted); overflow-wrap:anywhere; } .snippet .h { color:#1f3fa8; font-size:20px; line-height:1.3; margin:2px 0; } .snippet .d { font-size:15px; color:#3f4a43; }
+.snippet .gap { color:var(--err); }
+.findings { list-style:none; padding:0; display:grid; gap:10px; } .findings li { display:grid; grid-template-columns:78px minmax(0,1fr); gap:12px; } .findings .sev { justify-self:start; align-self:start; } .findings small { display:block; color:var(--muted); font-size:15px; }
+.kv { display:grid; grid-template-columns:140px minmax(0,1fr); gap:5px 14px; font-size:15px; } .kv dt { color:var(--muted); } .kv dd { overflow-wrap:anywhere; }
+
+@media (max-width:940px) { .areas { grid-template-columns:1fr 1fr; } .split, .two { grid-template-columns:minmax(0,1fr); } .two { gap:30px; } .panel { position:static; padding:8px 12px 14px; } }
+@media (max-width:620px) {
+  .wrap { padding:0 16px; } .verdict { grid-template-columns:minmax(0,1fr); gap:20px; padding-top:24px; padding-bottom:24px; } #main-gauge { justify-self:start; } .verdict .site { font-size:25px; }
+  .areas { grid-template-columns:minmax(0,1fr); gap:14px; } .issue { padding:10px 8px; } #redirects-box table { min-width:640px; }
+  .opt { display:none; } .sheet { padding:18px 16px 22px; } .kv { grid-template-columns:108px minmax(0,1fr); } td, th { padding-right:10px; }
+}
+@media print { .fix { background:none; } .panel { position:static; } .seg, .search { display:none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="ring" id="ring"></div>
-    <div><h1 id="site"></h1><p id="when"></p></div>
-  </header>
-  <div class="cards" id="cards"></div>
-  <section><h2>What to fix first <small>click one to see its pages</small></h2><div class="issues" id="issues"></div></section>
-  <section>
-    <h2>Pages <small id="page-count"></small></h2>
-    <div class="tools"><input id="filter" placeholder="Filter by URL or title"><span id="sevs"></span><button id="clear" hidden>Show all issues</button></div>
-    <table><thead><tr><th data-k="url">URL</th><th data-k="status" class="num">Status</th><th data-k="score" class="num">Score</th><th>Issues</th>
-      <th data-k="depth" class="num">Depth</th><th data-k="inlinks" class="num">Links in</th><th data-k="word_count" class="num">Words</th><th data-k="response_ms" class="num">ms</th></tr></thead>
-      <tbody id="pages"></tbody></table>
-  </section>
-  <div class="two">
-    <section><h2>Broken links <small id="broken-count"></small></h2><div id="broken"></div></section>
-    <section><h2>Site structure</h2><div class="bars" id="depths"></div><p class="muted" id="sitemap"></p></section>
+<!--INTRO-->
+<main>
+  <div class="wrap verdict">
+    <div class="gauge" id="main-gauge"></div>
+    <div><h1 class="site" id="site"></h1><p class="when" id="when"></p><div class="areas" id="areas"></div><p class="when key">Small dials: pages with no error or warning of that kind.</p></div>
   </div>
-  <section id="redirects-box" hidden><h2>Migration redirect map <small id="redirect-count"></small></h2><table><thead><tr><th>Old URL</th><th>What happens</th><th>Problems</th></tr></thead><tbody id="redirects"></tbody></table></section>
-  <footer>Made with seo-audit-cli</footer>
-</div>
+  <section class="fix" aria-labelledby="fix-h"><div class="wrap">
+    <div class="head"><h2 id="fix-h">What to fix first</h2><div class="seg" id="sevs" role="group" aria-label="Show"></div></div>
+    <div class="split"><div class="issues" id="issues"></div><div class="panel" id="panel" aria-live="polite"></div></div>
+  </div></section>
+  <section class="plain" aria-labelledby="pages-h"><div class="wrap">
+    <div class="head"><h2 id="pages-h">Every page</h2><input class="search" id="filter" type="search" placeholder="Find a page" aria-label="Find a page by address or title"></div>
+    <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="pages"></tbody></table></div>
+  </div></section>
+  <section class="plain"><div class="wrap two">
+    <div><h2>Broken links</h2><div id="broken"></div></div>
+    <div><h2>Clicks from the start page</h2><div class="bars" id="depths"></div><p class="muted" id="sitemap"></p></div>
+  </div></section>
+  <section class="plain" id="redirects-box" hidden><div class="wrap"><h2>Old addresses after a move</h2><p class="muted" id="redirect-count"></p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Old addresses"><table><thead><tr><th>Old address</th><th>What happens now</th><th>Result</th></tr></thead><tbody id="redirects"></tbody></table></div></div></section>
+</main>
+<!--OUTRO-->
+<footer><div class="wrap">Made with seo-audit-cli. A page starts at 100 and loses 20 for each error, 7 for each warning and 2 for each notice; the site's score is the average.</div></footer>
+<dialog id="page" aria-labelledby="page-title"><div class="sheet" id="sheet"></div></dialog>
 <script id="data" type="application/json">/*DATA*/null</script>
 <script>
 const D = JSON.parse(document.getElementById("data").textContent);
@@ -92,109 +121,109 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const host = new URL(D.start_url).host;
 const short = (u) => { try { const x = new URL(u); return x.host === host ? x.pathname + x.search : u; } catch { return u; } };
-const scoreClass = (s) => (s >= 85 ? "s-good" : s >= 60 ? "s-mid" : "s-bad");
+const label = (u) => (short(u) === "/" ? "/ (start page)" : short(u));
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const grade = (s) => (s >= 90 ? "good" : s >= 70 ? "mid" : "bad");
+const COLOR = { good: ["#0b9a5a", "#e4f5ec"], mid: ["#e08a00", "#fdf1dc"], bad: ["#d63a2d", "#fdecea"] };
 const SEV = ["error", "warning", "notice"];
+const byUrl = new Map(D.pages.map((p) => [p.url, p]));
 
+function gauge(score, size, stroke, unit = "") {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, [line, fill] = COLOR[grade(score)];
+  return `<svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="${fill}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${line}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(c * score) / 100} ${c}"/></svg><b>${score}${unit}</b>`;
+}
 document.title = `SEO audit: ${host}`;
-$("site").textContent = `SEO audit: ${host}`;
-$("when").textContent = `${D.pages.length} pages crawled in ${D.seconds} s · ${new Date(D.generated).toUTCString().replace(" GMT", " UTC")}`;
-const circ = 2 * Math.PI * 48;
-const color = D.score >= 85 ? "var(--ok)" : D.score >= 60 ? "var(--warn)" : "var(--err)";
-$("ring").innerHTML = `<svg width="112" height="112"><circle cx="56" cy="56" r="48" fill="none" stroke="var(--line)" stroke-width="10"/>
-  <circle cx="56" cy="56" r="48" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(circ * D.score) / 100} ${circ}"/></svg>
-  <div class="in"><b>${D.score}</b><small>health score</small></div>`;
+$("main-gauge").innerHTML = gauge(D.score, 168, 13);
+const { error, warning, notice } = D.counts;
+$("site").textContent = `${host} scores ${D.score} out of 100`;
+$("when").textContent = `${many(D.pages.length, "page")} checked on ${new Date(D.generated).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}: ${many(error, "error")}, ${many(warning, "warning")} and ${many(notice, "notice")}.`;
+$("areas").innerHTML = D.areas.map((a) => `<div class="area"><div class="gauge">${gauge(a.score, 66, 6, "%")}</div><div><h2>${esc(a.name)}</h2><p>${esc(a.about)}</p></div></div>`).join("");
 
-const ok = D.pages.filter((p) => p.status < 300);
-const avgMs = ok.length ? Math.round(ok.reduce((s, p) => s + (p.response_ms || 0), 0) / ok.length) : 0;
-$("cards").innerHTML = [
-  ["err", D.counts.error, "errors"], ["warn", D.counts.warning, "warnings"], ["note", D.counts.notice, "notices"],
-  ["", D.pages.filter((p) => p.indexable).length, `indexable of ${D.pages.length} pages`],
-  ["", D.broken_links.length, "broken links"], ["", `${avgMs} ms`, "average response"],
-].map(([c, b, s]) => `<div class="card ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
-
-// Issues grouped by kind, worst first.
+// Findings grouped by kind, worst first.
 const groups = new Map();
 for (const p of D.pages) for (const f of p.findings) {
-  const g = groups.get(f.code) ?? { code: f.code, severity: f.severity, pages: new Set() };
-  g.pages.add(p.url); groups.set(f.code, g);
+  const g = groups.get(f.code) ?? { code: f.code, severity: f.severity, hits: [] };
+  g.hits.push([p, f.message]); groups.set(f.code, g);
 }
-const order = [...groups.values()].sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || b.pages.size - a.pages.size);
-let codeFilter = null, sevFilter = null, sortKey = "score", sortDir = 1, open = new Set();
-$("issues").innerHTML = order.length ? order.map((g) => {
-  const a = D.advice[g.code] ?? { title: g.code, fix: "" };
-  return `<button class="issue" data-code="${esc(g.code)}"><span class="sev ${g.severity}">${g.severity}</span>
-    <span><span class="t">${esc(a.title)}</span><br><span class="f">${esc(a.fix)}</span></span><span class="n">${g.pages.size} page${g.pages.size === 1 ? "" : "s"}</span></button>`;
-}).join("") : '<p class="ok">Nothing to fix.</p>';
+const order = [...groups.values()].sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || b.hits.length - a.hits.length);
+const advice = (code) => D.advice[code] ?? { title: code, fix: "" };
+const pagesOf = (g) => new Set(g.hits.map(([p]) => p.url)).size;
+const narrow = matchMedia("(max-width:940px)"), panel = $("panel");
+narrow.addEventListener("change", () => renderIssues());
+let shown = 12, sev = "", chosen = order[0]?.code, sortKey = "score", dir = 1;
+
+$("sevs").innerHTML = [["", "All"], ["error", "Errors"], ["warning", "Warnings"], ["notice", "Notices"]].map(([k, t]) => `<button type="button" data-s="${k}">${t}</button>`).join("");
+$("sevs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; sev = b.dataset.s; const first = order.find((g) => !sev || g.severity === sev); chosen = first?.code; renderIssues(); });
 $("issues").addEventListener("click", (e) => {
+  if (e.target.closest(".more")) { shown = 99; return renderIssues(); }
   const b = e.target.closest(".issue"); if (!b) return;
-  codeFilter = codeFilter === b.dataset.code ? null : b.dataset.code;
-  document.querySelectorAll(".issue").forEach((x) => x.classList.toggle("on", x.dataset.code === codeFilter));
-  renderPages(); $("pages").closest("section").scrollIntoView({ behavior: "smooth" });
+  chosen = b.dataset.code; renderIssues();
+  document.querySelector(`.issue[data-code="${chosen}"]`).focus({ preventScroll: true });
 });
-$("sevs").innerHTML = SEV.map((s) => `<button data-s="${s}">${s}s</button>`).join(" ");
-$("sevs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
-  sevFilter = sevFilter === b.dataset.s ? null : b.dataset.s;
-  [...$("sevs").children].forEach((x) => x.classList.toggle("on", x.dataset.s === sevFilter)); renderPages(); });
-$("clear").addEventListener("click", () => { codeFilter = null; document.querySelectorAll(".issue").forEach((x) => x.classList.remove("on")); renderPages(); });
-$("filter").addEventListener("input", renderPages);
-document.querySelectorAll("th[data-k]").forEach((th) => th.addEventListener("click", () => {
-  sortDir = sortKey === th.dataset.k ? -sortDir : 1; sortKey = th.dataset.k; renderPages(); }));
-
-function detail(p) {
-  const kv = [
-    ["Title", p.title], ["Description", p.description], ["Main heading", p.h1.join(" · ")],
-    ["Canonical", p.canonical], ["Language", p.lang], ["Structured data", p.structured_data.join(", ")],
-    ["hreflang", Object.entries(p.hreflang).map(([l, u]) => `${l}: ${short(u)}`).join(", ")],
-    ["Link preview", p.open_graph["og:title"] ? `${p.open_graph["og:title"]}${p.open_graph["og:image"] ? " (with image)" : ""}` : ""],
-    ["In sitemap", p.in_sitemap ? "yes" : "no"], ["Size", `${(p.size_bytes / 1000).toFixed(1)} KB`],
-  ].filter(([, v]) => v);
-  const f = p.findings.length ? `<ul class="findings">${p.findings.map((x) => `<li><span class="sev ${x.severity}">${x.severity}</span><span>${esc(x.message)}${D.advice[x.code] ? ` <span class="fix">· ${esc(D.advice[x.code].fix)}</span>` : ""}</span></li>`).join("")}</ul>` : '<p class="ok">No issues on this page.</p>';
-  return `<tr class="detail"><td colspan="8"><dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${f}</td></tr>`;
+function renderIssues() {
+  document.querySelectorAll("#sevs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === sev)));
+  const list = order.filter((g) => !sev || g.severity === sev);
+  $("issues").innerHTML = list.slice(0, shown).map((g) => `<button type="button" class="issue" data-code="${esc(g.code)}" aria-pressed="${g.code === chosen}"><span class="dot ${g.severity}"></span><span>${esc(advice(g.code).title)}</span><span class="n">${many(pagesOf(g), "page")}</span></button>`).join("")
+    || `<p style="padding:12px" class="ok">Nothing to fix here.</p>`;
+  if (list.length > shown) $("issues").insertAdjacentHTML("beforeend", `<button type="button" class="more">Show ${list.length - shown} smaller ones</button>`);
+  // On a phone the explanation opens right under the issue.
+  const mark = narrow.matches && document.querySelector('.issue[aria-pressed="true"]');
+  if (mark) mark.after(panel); else document.querySelector(".split").append(panel);
+  const g = groups.get(chosen);
+  panel.innerHTML = g ? `<span class="sev ${g.severity}">${g.severity[0].toUpperCase() + g.severity.slice(1)}</span><h3>${esc(advice(g.code).title)}</h3><p class="do">${esc(advice(g.code).fix)}</p>
+    <ul>${g.hits.map(([p, m]) => `<li><button type="button" class="pagelink" data-u="${esc(p.url)}">${esc(label(p.url))}</button><small>${esc(m.replaceAll(new URL(D.start_url).origin, ""))}</small></li>`).join("")}</ul>` : `<p class="ok">No problems of this kind.</p>`;
 }
 
+const COLS = [["url", "Page", ""], ["score", "Score", "num"], ["", "To fix", ""], ["status", "Answer", "num opt"], ["inlinks", "Links to it", "num opt"], ["word_count", "Words", "num opt"], ["response_ms", "Speed", "num opt"]];
 function renderPages() {
-  const q = $("filter").value.toLowerCase();
-  const rows = D.pages.filter((p) => (!codeFilter || p.findings.some((f) => f.code === codeFilter))
-    && (!sevFilter || p.findings.some((f) => f.severity === sevFilter))
-    && (!q || p.url.toLowerCase().includes(q) || (p.title || "").toLowerCase().includes(q)))
-    .sort((a, b) => { const x = a[sortKey] ?? 1e9, y = b[sortKey] ?? 1e9; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
-  $("clear").hidden = !codeFilter;
-  $("page-count").textContent = `${rows.length} of ${D.pages.length}${codeFilter ? ` · ${D.advice[codeFilter]?.title ?? codeFilter}` : ""}`;
+  $("cols").innerHTML = COLS.map(([k, t, c]) => `<th class="${c}"${k === sortKey ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${k ? `<button type="button" data-k="${k}">${t}${k === sortKey ? (dir > 0 ? " ↑" : " ↓") : ""}</button>` : t}</th>`).join("");
+  const q = $("filter").value.trim().toLowerCase();
+  const rows = D.pages.filter((p) => !q || p.url.toLowerCase().includes(q) || (p.title || "").toLowerCase().includes(q))
+    .sort((a, b) => { const x = a[sortKey] ?? 1e9, y = b[sortKey] ?? 1e9; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
   $("pages").innerHTML = rows.map((p) => {
     const n = (s) => p.findings.filter((f) => f.severity === s).length;
-    const dots = SEV.map((s) => n(s) ? `<span class="sev ${s}">${n(s)}</span>` : "").join("");
-    return `<tr class="row" data-u="${esc(p.url)}"><td class="url">${esc(short(p.url))}</td><td class="num">${p.status}</td>
-      <td class="num score ${scoreClass(p.score)}">${p.score}</td><td class="dots">${dots || '<span class="ok">✓</span>'}</td>
-      <td class="num">${p.depth ?? "–"}</td><td class="num">${p.inlinks}</td><td class="num">${p.word_count}</td><td class="num">${p.response_ms ?? ""}</td></tr>`
-      + (open.has(p.url) ? detail(p) : "");
-  }).join("");
+    const fix = SEV.filter(n).map((s) => `<span class="sev ${s}" title="${many(n(s), s)}">${n(s)}<span class="opt"> ${n(s) === 1 ? s : `${s}s`}</span></span>`).join(" ");
+    return `<tr><td><button type="button" class="pagelink" data-u="${esc(p.url)}">${esc(label(p.url))}</button><span class="t">${esc(p.title || "No title")}</span></td><td class="num"><span class="score ${grade(p.score)}">${p.score}</span></td>
+      <td>${fix || '<span class="ok">Nothing</span>'}</td><td class="num opt">${p.status}</td><td class="num opt">${p.inlinks}</td><td class="num opt">${p.word_count}</td><td class="num opt">${p.response_ms == null ? "" : `${p.response_ms} ms`}</td></tr>`;
+  }).join("") || `<tr><td colspan="7">No page matches “${esc(q)}”.</td></tr>`;
 }
-$("pages").addEventListener("click", (e) => { const r = e.target.closest("tr.row"); if (!r) return;
-  const u = r.dataset.u; open.has(u) ? open.delete(u) : open.add(u); renderPages(); });
-renderPages();
+$("cols").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; dir = sortKey === b.dataset.k ? -dir : 1; sortKey = b.dataset.k; renderPages(); });
+$("filter").addEventListener("input", renderPages);
 
-$("broken-count").textContent = D.broken_links.length ? `${D.broken_links.length}` : "";
+const cut = (s, n) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, "")} …` : s);
+function openPage(u) {
+  const p = byUrl.get(u); if (!p) return;
+  const og = p.open_graph["og:title"];
+  const kv = [["Main heading", p.h1.join(" · ")], ["Canonical", p.canonical && short(p.canonical)], ["Language", p.lang], ["Structured data", p.structured_data.join(", ")],
+    ["Other languages", Object.entries(p.hreflang).map(([l, x]) => `${l}: ${short(x)}`).join(", ")], ["When shared", og ? `${og}${p.open_graph["og:image"] ? ", with a picture" : ""}` : ""],
+    ["In the sitemap", p.in_sitemap ? "Yes" : "No"], ["Distance", p.depth == null ? "No page links here" : p.depth === 0 ? "The start page" : `${many(p.depth, "click")} from the start page`], ["Size", `${(p.size_bytes / 1000).toFixed(1)} KB`]].filter(([, v]) => v);
+  $("sheet").innerHTML = `<div class="bar1"><h2 id="page-title">${esc(label(p.url))} <span class="score ${grade(p.score)}">${p.score}</span></h2><button type="button" class="close">Close</button></div>
+    ${p.status < 400 ? `<h3>How it can look in search results</h3><div class="snippet"><p class="u">${esc(p.url)}</p>${p.title ? `<p class="h">${esc(cut(p.title, 60))}</p>` : '<p class="h gap">No title</p>'}${p.description ? `<p class="d">${esc(cut(p.description, 160))}</p>` : '<p class="d gap">No description, so the search engine picks some text itself.</p>'}</div>` : ""}
+    <h3>What to fix</h3>${p.findings.length ? `<ul class="findings">${p.findings.map((f) => `<li><span class="sev ${f.severity}">${f.severity[0].toUpperCase() + f.severity.slice(1)}</span><span>${esc(f.message.replaceAll(new URL(D.start_url).origin, ""))}<small>${esc(advice(f.code).fix)}</small></span></li>`).join("")}</ul>` : '<p class="ok">Nothing on this page.</p>'}
+    <h3>Details</h3><dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  $("page").showModal(); $("page").scrollTop = 0;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-u]"); if (b) openPage(b.dataset.u); if (e.target.closest(".close") || e.target === $("page")) $("page").close(); });
+renderIssues(); renderPages();
+
 $("broken").innerHTML = D.broken_links.length
-  ? `<table><thead><tr><th>On page</th><th>Links to</th><th class="num">Status</th></tr></thead><tbody>${D.broken_links.map(([s, t, c]) =>
-      `<tr><td class="url">${esc(short(s))}</td><td class="url">${esc(short(t))}</td><td class="num">${c || "none"}</td></tr>`).join("")}</tbody></table>`
-  : '<p class="ok">No broken links found.</p>';
-
-const depthCounts = {};
-for (const p of D.pages) if (p.status < 400) { const k = p.depth ?? "not linked"; depthCounts[k] = (depthCounts[k] ?? 0) + 1; }
-const maxN = Math.max(1, ...Object.values(depthCounts));
-$("depths").innerHTML = Object.entries(depthCounts).sort(([a], [b]) => (a === "not linked") - (b === "not linked") || a - b)
-  .map(([k, n]) => `<div class="bar"><span>${k === "not linked" ? "Not linked" : k === "0" ? "Start page" : `${k} click${k === "1" ? "" : "s"} away`}</span><i style="width:${(n / maxN) * 100}%"></i><span>${n}</span></div>`).join("");
-$("sitemap").textContent = D.sitemap_url
-  ? `Sitemap ${short(D.sitemap_url)} lists ${D.sitemap_urls.length} URLs; ${D.pages.filter((p) => p.indexable && !p.in_sitemap).length} indexable pages aren't in it.`
-  : "No sitemap found.";
+  ? `<table><thead><tr><th>On this page</th><th>Links to</th><th class="num">Answer</th></tr></thead><tbody>${D.broken_links.map(([s, t, c]) => `<tr><td>${esc(label(s))}</td><td>${esc(short(t))}</td><td class="num">${c || "none"}</td></tr>`).join("")}</tbody></table>`
+  : '<p class="ok">No broken links.</p>';
+const depths = {};
+for (const p of D.pages) if (p.status < 400) { const k = p.depth ?? "none"; depths[k] = (depths[k] ?? 0) + 1; }
+const top_ = Math.max(1, ...Object.values(depths));
+$("depths").innerHTML = Object.entries(depths).sort(([a], [b]) => (a === "none") - (b === "none") || a - b)
+  .map(([k, n]) => `<div class="bar"><span>${k === "none" ? "Not linked" : k === "0" ? "Start page" : many(Number(k), "click")}</span><span><i style="width:${(n / top_) * 88}%"></i>${n}</span></div>`).join("");
+$("sitemap").textContent = D.sitemap_url ? `The sitemap lists ${many(D.sitemap_urls.length, "page")}. ${many(D.pages.filter((p) => p.indexable && !p.in_sitemap).length, "page")} that could rank ${D.pages.filter((p) => p.indexable && !p.in_sitemap).length === 1 ? "isn't" : "aren't"} in it.` : "No sitemap found.";
 
 if (D.redirect_checks) {
   $("redirects-box").hidden = false;
   const bad = D.redirect_checks.filter((r) => !r.ok).length;
-  $("redirect-count").textContent = `${D.redirect_checks.length - bad} correct, ${bad} with problems`;
-  $("redirects").innerHTML = D.redirect_checks.map((r) => `<tr><td class="url">${esc(short(r.source))}</td>
-    <td><div class="chain">${r.chain.map(([u, s], i) => `${i ? "→" : ""}<span class="st ${s >= 400 || s <= 0 || s === 302 || s === 307 ? "bad" : ""}">${s === -1 ? "loop" : s || "no answer"}</span>${i ? `<span>${esc(short(u))}</span>` : ""}`).join(" ")}</div></td>
-    <td>${r.ok ? '<span class="ok">✓ one 301 to the right page</span>' : r.problems.map(esc).join("<br>")}</td></tr>`).join("");
+  $("redirect-count").textContent = `${D.redirect_checks.length - bad} of ${D.redirect_checks.length} old addresses ${D.redirect_checks.length - bad === 1 ? "takes" : "take"} visitors straight to the right page.`;
+  $("redirects").innerHTML = D.redirect_checks.map((r) => `<tr><td>${esc(short(r.source))}</td>
+    <td><div class="hops">${r.chain.map(([u, s], i) => `${i ? `<span>${esc(short(u))}</span>` : ""}<span class="st ${s >= 400 || s <= 0 || s === 302 || s === 307 ? "bad" : ""}">${s === -1 ? "loop" : s || "no answer"}</span>`).join(" → ")}</div></td>
+    <td>${r.ok ? '<span class="ok">Right page, one step</span>' : r.problems.map((x) => esc(x.replaceAll(new URL(D.start_url).origin, ""))).join("<br>")}</td></tr>`).join("");
 }
 </script>
 </body>

@@ -57,3 +57,18 @@ def test_crawl_writes_json_and_html_reports_and_fail_on(tmp_path: Path):
     assert only_errors.exit_code == 0
     bad = CliRunner().invoke(app, ["crawl", "https://tiny.example/", "--fail-on", "everything"])
     assert bad.exit_code == 2
+
+
+def test_area_scores_count_pages_without_errors_or_warnings():
+    from seo_audit.pages import PageReport
+    from seo_audit.report import ADVICE, AREAS, area_scores
+
+    fine, broken = PageReport(url="https://a.example/", status=200), PageReport("https://a.example/b", 200)
+    fine.add("links_to_redirect", "notice", "a notice doesn't count")
+    broken.add("broken_link", "error", "Links to a broken page")
+    scores = {a["name"]: a["score"] for a in area_scores([fine, broken])}
+    assert scores == {"Can be found": 100, "Titles and text": 100, "Links": 50, "Speed and display": 100}
+
+    # Every finding the report explains belongs to exactly one area.
+    codes = [c for _, group in AREAS.values() for c in group]
+    assert sorted(codes) == sorted(ADVICE)
