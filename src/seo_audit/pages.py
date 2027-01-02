@@ -6,7 +6,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
-from urllib.parse import urldefrag, urljoin, urlparse
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
@@ -68,7 +68,7 @@ class PageReport:
 
     @property
     def canonical_elsewhere(self) -> bool:
-        return bool(self.canonical) and normalise(self.canonical or "") != normalise(self.url)
+        return self.canonical is not None and self.canonical != normalise(self.url)
 
     @property
     def score(self) -> int:
@@ -78,13 +78,43 @@ class PageReport:
         self.findings.append(Finding(code, severity, message))
 
 
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
 def normalise(url: str) -> str:
-    """Drops the fragment and a trailing slash on bare hosts, so the same page counts once."""
-    url, _ = urldefrag(url)
-    parts = urlparse(url)
-    if parts.path == "":
-        url = url + "/"
-    return url
+    """One spelling for each page: no fragment, a lower-case host without its default port, and "/"
+    for the start page. Raises ValueError for what isn't a URL, such as "https://[oops"."""
+    parts = urlsplit(url.strip())
+    host = parts.netloc.lower()
+    if parts.port is not None and parts.port == DEFAULT_PORTS.get(parts.scheme):
+        host = host.rpartition(":")[0]
+    return urlunsplit((parts.scheme, host, parts.path or ("/" if host else ""), parts.query, ""))
+
+
+def resolve(base: str, href: str) -> str | None:
+    """A link's full URL, or None when it can't be one."""
+    try:
+        return normalise(urljoin(base, href.strip()))
+    except ValueError:
+        return None
+
+
+def _meta(soup: BeautifulSoup, *names: str) -> list[str]:
+    """The contents of <meta name="...">, whatever case the name is written in."""
+    wanted = re.compile(f"^(?:{'|'.join(names)})$", re.IGNORECASE)
+    return [str(tag.get("content", "")).strip() for tag in soup.find_all("meta", attrs={"name": wanted})]
+
+
+def _keeps_out(robots: str) -> bool:
+    """Whether a robots value says noindex to everyone. "otherbot: noindex" speaks to one crawler."""
+    rules = {rule.strip().lower() for rule in robots.split(",")}
+    return bool(rules & {"noindex", "none", "googlebot: noindex", "googlebot: none"})
+
+
+def _words(text: str) -> int:
+    """Words of text. Chinese and Japanese don't put spaces between them; two characters is usual."""
+    cjk = len(re.findall(r"[\u3040-\u30ff\u3400-\u9fff]", text))
+    return len(re.findall(r"\w+", re.sub(r"[\u3040-\u30ff\u3400-\u9fff]+", " ", text))) + cjk // 2
 
 
 def _schema_types(node: Any) -> list[str]:
@@ -109,24 +139,27 @@ def analyse(
     soup = BeautifulSoup(html, "html.parser")
     report = PageReport(url=url, status=status, response_ms=response_ms, size_bytes=len(html.encode()))
 
-    title_tag = soup.find("title")
-    report.title = title_tag.get_text(strip=True) if title_tag else None
-    desc = soup.find("meta", attrs={"name": "description"})
-    report.description = str(desc.get("content", "")).strip() if desc else None
+    # An inline <svg> can have a <title> of its own.
+    title_tag = next((t for t in soup.find_all("title") if not t.find_parent("svg")), None)
+    report.title = title_tag.get_text(" ", strip=True) if title_tag else None
+    report.description = next(iter(_meta(soup, "description")), None)
     canonical = soup.find("link", rel="canonical")
-    report.canonical = urljoin(url, str(canonical["href"])) if canonical and canonical.get("href") else None
-    robots = soup.find("meta", attrs={"name": "robots"})
-    robots_value = (str(robots.get("content", "")) if robots else "") + "," + headers.get("x-robots-tag", "")
-    report.noindex = "noindex" in robots_value.lower()
+    report.canonical = resolve(url, str(canonical["href"])) if canonical and canonical.get("href") else None
+    report.noindex = any(
+        map(_keeps_out, [*_meta(soup, "robots", "googlebot"), headers.get("x-robots-tag", "")])
+    )
     report.h1 = [h.get_text(" ", strip=True) for h in soup.find_all("h1")]
-    report.images_without_alt = sum(1 for img in soup.find_all("img") if not str(img.get("alt", "")).strip())
+    # alt="" is right for decoration: it tells a screen reader to skip the image.
+    alts = [img.get("alt") for img in soup.find_all("img")]
+    report.images_without_alt = sum(alt is None or (alt != "" and not str(alt).strip()) for alt in alts)
     html_tag = soup.find("html")
     report.lang = str(html_tag.get("lang", "")).strip() or None if html_tag else None
-    report.viewport = soup.find("meta", attrs={"name": "viewport"}) is not None
+    report.viewport = bool(_meta(soup, "viewport"))
     for meta in soup.find_all("meta", attrs={"property": re.compile(r"^og:")}):
         report.open_graph[str(meta["property"])] = str(meta.get("content", ""))
     for link in soup.find_all("link", rel="alternate", hreflang=True, href=True):
-        report.hreflang[str(link["hreflang"]).lower()] = normalise(urljoin(url, str(link["href"])))
+        if target := resolve(url, str(link["href"])):
+            report.hreflang[str(link["hreflang"]).lower()] = target
 
     for script in soup.find_all("script", type="application/ld+json"):
         try:
@@ -137,16 +170,16 @@ def analyse(
     for tag in soup(["script", "style", "noscript", "template"]):
         tag.decompose()
     body = soup.find("body")
-    report.word_count = len(re.findall(r"\w+", body.get_text(" ") if body else ""))
+    report.word_count = _words(body.get_text(" ")) if body else 0
 
     base = url
     if (base_tag := soup.find("base")) and base_tag.get("href"):
-        base = urljoin(url, str(base_tag["href"]))
+        base = resolve(url, str(base_tag["href"])) or url
     for a in soup.find_all("a", href=True):
         href = str(a["href"]).strip()
-        if href.startswith(("mailto:", "tel:", "javascript:", "#")):
-            continue
-        report.links.append(normalise(urljoin(base, href)))
+        target = None if href.startswith("#") else resolve(base, href)
+        if target and target.startswith(("http://", "https://")):
+            report.links.append(target)
 
     page_findings(report)
     return report

@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import httpx
 import respx
 from typer.testing import CliRunner
 
@@ -51,7 +52,7 @@ def test_crawl_writes_json_and_html_reports_and_fail_on(tmp_path: Path):
     assert data["pages"][0]["score"] == data["score"] < 100
     page = out_html.read_text()
     assert '"start_url": "https://tiny.example/"' in page
-    assert "</script>alert" not in page and "<\\/script>" in page  # page text can't close the data script
+    assert "alert(1)\\u003c/script>" in page  # page text can't close the script that holds the data
 
     only_errors = CliRunner().invoke(app, ["crawl", "https://tiny.example/", "--fail-on", "error"])
     assert only_errors.exit_code == 0
@@ -72,3 +73,30 @@ def test_area_scores_count_pages_without_errors_or_warnings():
     # Every finding the report explains belongs to exactly one area.
     codes = [c for _, group in AREAS.values() for c in group]
     assert sorted(codes) == sorted(ADVICE)
+
+
+@respx.mock
+def test_an_audit_that_could_not_run_is_not_a_pass(tmp_path: Path):
+    respx.get("https://down.example/").mock(side_effect=httpx.ConnectError("refused"))
+    result = CliRunner().invoke(app, ["crawl", "https://down.example/"])
+    assert result.exit_code == 2
+    assert "gave no answer" in result.output and "Health score" not in result.output
+
+    empty = tmp_path / "map.csv"
+    empty.write_text("from,to\n")
+    result = CliRunner().invoke(app, ["redirects", str(empty)])
+    assert result.exit_code == 2 and "no redirects in it" in result.output
+
+
+def test_search_console_periods_are_checked_before_anything_is_asked(tmp_path: Path):
+    key = tmp_path / "key.json"
+    key.write_text("{}")
+
+    def gsc(before: str, after: str):
+        args = ["gsc", "sc-domain:a.example", "--before", before, "--after", after, "--credentials", str(key)]
+        return CliRunner().invoke(app, args)
+
+    assert "START:END" in gsc("2026-10-01", "2026-11-01:2026-11-28").output
+    assert "ends before it starts" in gsc("2026-10-28:2026-10-01", "2026-11-01:2026-11-28").output
+    unequal = gsc("2026-10-01:2026-10-31", "2026-11-01:2026-11-28")
+    assert unequal.exit_code == 2 and "31 and 28 days" in unequal.output

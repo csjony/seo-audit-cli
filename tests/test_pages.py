@@ -24,7 +24,8 @@ def test_a_clean_page_has_no_issues_and_links_are_normalised():
 def test_finds_common_problems():
     html = """<html><head><title>Hi</title><meta name="robots" content="noindex,follow">
     <link rel="canonical" href="https://shop.example/other/"></head>
-    <body><h1>A</h1><h1>B</h1><img src="x.png"><img src="y.png" alt=" "></body></html>"""
+    <body><h1>A</h1><h1>B</h1><img src="x.png"><img src="y.png" alt=" ">
+    <img src="line.png" alt=""></body></html>"""
     issues = analyse("https://shop.example/page", 200, html).issues
     assert "Title is 2 characters (aim for 15-60)" in issues
     assert "Missing meta description" in issues
@@ -41,6 +42,29 @@ def test_noindex_in_the_header_counts():
 
 def test_error_pages_report_only_the_status():
     assert analyse("https://a.example/gone", 404, "").issues == ["HTTP 404"]
+
+
+def test_noindex_is_read_however_it_is_written():
+    def noindex(head: str = "", header: str = "") -> bool:
+        return analyse("https://a.example/", 200, f"<head>{head}</head>", {"x-robots-tag": header}).noindex
+
+    assert noindex('<META NAME="ROBOTS" CONTENT="NOINDEX, FOLLOW">')
+    assert noindex('<meta name="googlebot" content="none">')
+    assert noindex(header="googlebot: noindex")
+    assert not noindex('<meta name="robots" content="index,follow,max-image-preview:large">')
+    assert not noindex(header="otherbot: noindex")
+
+
+def test_odd_markup_is_read_right():
+    html = """<html><head><title>Real title</title></head><body><svg><title>Icon</title></svg>
+    <a href="https://[broken">x</a> <a href="whatsapp://send">x</a> <a href="HTTPS://A.example:443/b">x</a>
+    庭の道具を長く使うために、毎年冬に刃を研いで油を塗りましょう。</body></html>"""
+    r = analyse("https://a.example/", 200, html)
+    assert r.title == "Real title"
+    assert r.links == ["https://a.example/b"]
+    assert 10 <= r.word_count <= 25  # Japanese has no spaces to count words by
+    icon_only = analyse("https://a.example/", 200, "<body><svg><title>Icon</title></svg></body>")
+    assert icon_only.title is None
 
 
 def test_normalise():

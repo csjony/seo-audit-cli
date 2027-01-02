@@ -2,9 +2,10 @@ import asyncio
 from pathlib import Path
 
 import httpx
+import pytest
 import respx
 
-from seo_audit.redirects import check_map, load_map
+from seo_audit.redirects import MapError, check_map, load_map
 
 
 def run(rows):
@@ -66,3 +67,15 @@ def test_load_map_skips_headers_and_blank_rows(tmp_path: Path):
     f = tmp_path / "map.csv"
     f.write_text("from,to\nhttps://a/1,https://b/1\n\n https://a/2 , https://b/2 \n", encoding="utf-8")
     assert load_map(f) == [("https://a/1", "https://b/1"), ("https://a/2", "https://b/2")]
+
+
+def test_load_map_reads_what_excel_saves_and_refuses_half_a_row(tmp_path: Path):
+    f = tmp_path / "map.csv"
+    f.write_bytes(b"\xef\xbb\xbfOld URL;New URL;Note\r\nhttps://a/1;https://b/1;ok\r\n;;\r\n")
+    assert load_map(f) == [("https://a/1", "https://b/1")]
+    f.write_text("https://a/1,https://b/1\nhttps://a/2\n")
+    with pytest.raises(MapError, match="line 2"):
+        load_map(f)
+    f.write_text("from,to\n")
+    with pytest.raises(MapError, match="no redirects"):
+        load_map(f)

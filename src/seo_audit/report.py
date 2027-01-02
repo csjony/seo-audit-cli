@@ -122,6 +122,7 @@ def to_dict(result: CrawlResult, redirect_checks: list[RedirectCheck] | None = N
 
 def render_html(result: CrawlResult, redirect_checks: list[RedirectCheck] | None = None) -> str:
     template = files("seo_audit").joinpath("report.html").read_text(encoding="utf-8")
-    # "</" can't appear inside the <script> that holds the data.
-    payload = json.dumps(to_dict(result, redirect_checks)).replace("</", "<\\/")
+    # No "<" at all inside the <script> that holds the data: "</script>" would end it, and "<!--<script>"
+    # would stop it from ending.
+    payload = json.dumps(to_dict(result, redirect_checks)).replace("<", "\\u003c")
     return template.replace("/*DATA*/null", payload)

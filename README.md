@@ -27,18 +27,19 @@ The demo is the report itself: CI crawls a made-up shop with the problems real s
 
 **What it shows, in 30 seconds**
 
-- A crawler that handles the details: sitemaps, redirects, crawl depth, inlinks, orphan pages and hreflang.
+- A crawler that handles the details: `robots.txt` with wildcards, zipped and nested sitemaps, redirects, crawl depth, inlinks, orphan pages and hreflang.
 - A findings model with severities and a score, rather than a list of strings.
 - Migration checks: a 301 redirect map verified hop by hop.
-- Exit codes for CI (`--fail-on`), typed with mypy, linted with ruff, and tested.
+- Exit codes for CI that don't mistake "couldn't look" for "all good"; typed with mypy, linted with ruff, and tested.
 
 **Code worth reading**
 
 | File | Why |
 | --- | --- |
 | [`src/seo_audit/crawler.py`](src/seo_audit/crawler.py) | The crawl: sitemaps, redirects, depth, inlinks and site-wide checks |
+| [`src/seo_audit/robots.py`](src/seo_audit/robots.py) | `robots.txt` by the standard: wildcards, and the longest rule wins |
 | [`src/seo_audit/pages.py`](src/seo_audit/pages.py) | Per-page checks and the scoring |
-| [`src/seo_audit/redirects.py`](src/seo_audit/redirects.py#L64) | Judging a redirect chain against the map |
+| [`src/seo_audit/redirects.py`](src/seo_audit/redirects.py) | Judging a redirect chain against the map |
 | [`src/seo_audit/report.py`](src/seo_audit/report.py) | The self-contained HTML report |
 | [`tests/test_crawler.py`](tests/test_crawler.py) | Crawler tests on a local site |
 
@@ -55,25 +56,27 @@ Each finding is an **error**, a **warning** or a **notice**, and takes 20, 7 or 
 - no viewport tag for phones, no `lang`, thin text, no Open Graph title and image
 - slow responses and heavy HTML
 
-**Across the site** (same host, follows `robots.txt`, a page limit and a few requests at a time)
+**Across the site** (same host, a page limit and a few requests at a time; follows `robots.txt` with its crawl delay, and waits when the site answers 429 or 503)
 
 - links to pages that answer 4xx/5xx or not at all, and links that go through a redirect
 - titles and descriptions shared by several pages
-- the sitemap (from `robots.txt` or `/sitemap.xml`, sitemap indexes too): orphan pages only it knows, entries that can't rank, indexable pages missing from it
+- the sitemaps (from `robots.txt` or `/sitemap.xml`; indexes and `.gz` files too): orphan pages only it knows, entries that can't rank, indexable pages missing from it
 - click depth from the start page, and how many pages link to each page
 - `hreflang` language versions that don't link back
 
 **301 migration check**, following every hop by hand: temporary redirects (302/307), chains, loops, the wrong destination, a destination that answers 404, and old URLs that don't redirect at all.
 
-Both commands exit with 1 when they find a problem, so they can gate a deploy pipeline; `--fail-on error|warning|notice` sets how strict the crawl is (warnings by default).
+Both commands exit with 1 when they find a problem and with 2 when they couldn't check (the site is down, `robots.txt` shuts crawlers out, the map has no redirects), so they can gate a deploy pipeline; `--fail-on error|warning|notice` sets how strict the crawl is (warnings by default).
 
-**Search Console comparison** uses the Search Analytics API through a service account, pages through results past the API's 25,000-row limit, and sorts by the change in clicks, with average position before and after.
+**Search Console comparison** uses the Search Analytics API through a service account, pages through results past the API's 25,000-row limit, and sorts by the change in clicks, with average position before and after. The two periods must be equally long.
+
+It reads the HTML the server sends and doesn't run scripts, so text and links that only JavaScript adds are missing from the report.
 
 ## Use it
 
 ```bash
 pip install git+https://github.com/csjony/seo-audit-cli
-seo-audit crawl https://www.example.com --max-pages 500 --html report.html --json report.json
+seo-audit crawl www.example.com --max-pages 500 --html report.html --json report.json
 seo-audit redirects examples/redirect-map.csv --csv results.csv
 ```
 
@@ -100,6 +103,8 @@ Tests mock HTTP with respx and fake the Search Console API, so they run offline.
 ```
 src/seo_audit/pages.py           checks for one HTML page, findings and scores
 src/seo_audit/crawler.py         polite async crawler, sitemap and site-wide checks
+src/seo_audit/web.py             requests, redirects hop by hop, retries and size limits
+src/seo_audit/robots.py          robots.txt rules
 src/seo_audit/report.py          JSON and HTML reports (report.html is the template)
 src/seo_audit/redirects.py       redirect map checks
 src/seo_audit/search_console.py  Search Analytics API and period comparison

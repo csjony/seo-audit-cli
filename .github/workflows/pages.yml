@@ -34,7 +34,7 @@ jobs:
           node-version: 22
       - name: Check the HTML report in a browser
         run: |
-          npm i --no-save playwright@1.63.0
+          npm i --no-save playwright@1.63.0 axe-core@4
           npx playwright install --with-deps chromium
           mkdir -p site/shots
           (cd site && python3 -m http.server 8080 > /dev/null 2>&1 &)

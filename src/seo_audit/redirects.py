@@ -6,13 +6,11 @@ import asyncio
 import csv
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urljoin
 
 import httpx
 
-from .pages import normalise
-
-MAX_HOPS = 10
+from .pages import resolve
+from .web import MAX_HOPS, REDIRECT_CODES, USER_AGENT, get, next_hop
 
 
 @dataclass
@@ -27,38 +25,44 @@ class RedirectCheck:
         return not self.problems
 
 
+class MapError(ValueError):
+    """The redirect map can't be read."""
+
+
 def load_map(path: Path) -> list[tuple[str, str]]:
-    """Reads a CSV with `from,to` columns (a header row is optional)."""
+    """Reads a CSV with the old and the new URL in its first two columns. A header row is optional."""
+    # Excel saves CSV with a byte order mark, and with semicolons in much of Europe.
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    delimiter = ";" if lines and lines[0].count(";") > lines[0].count(",") else ","
     rows: list[tuple[str, str]] = []
-    with path.open(newline="", encoding="utf-8") as f:
-        for row in csv.reader(f):
-            if len(row) < 2 or not row[0].strip() or row[0].strip().lower() in ("from", "source", "old"):
-                continue
-            rows.append((row[0].strip(), row[1].strip()))
+    for number, row in enumerate(csv.reader(lines, delimiter=delimiter), 1):
+        cells = [c.strip() for c in row]
+        if not any(cells):
+            continue
+        if len(cells) >= 2 and all(c.startswith(("http://", "https://")) for c in cells[:2]):
+            rows.append((cells[0], cells[1]))
+        elif rows or number > 1:
+            raise MapError(f"{path.name}, line {number}: needs two full URLs, the old one and the new one")
+    if not rows:
+        raise MapError(f"{path.name} has no redirects in it")
     return rows
 
 
 async def follow(client: httpx.AsyncClient, url: str) -> list[tuple[str, int]]:
     """Follows redirects by hand, so every hop and status is recorded."""
     chain: list[tuple[str, int]] = []
-    seen: set[str] = set()
-    current = url
-    for _ in range(MAX_HOPS):
-        try:
-            resp = await client.get(current, follow_redirects=False)
-        except httpx.HTTPError:
-            chain.append((current, 0))
+    seen = {url}
+    while True:
+        got = await get(client, url, wanted=lambda _: False)
+        chain.append((url, got.status))
+        target = next_hop(got)
+        if target is None or len(chain) > MAX_HOPS:
             return chain
-        chain.append((current, resp.status_code))
-        location = resp.headers.get("location")
-        if resp.status_code not in (301, 302, 303, 307, 308) or not location:
+        url = target
+        if url in seen:
+            chain.append((url, -1))  # loop
             return chain
-        current = urljoin(current, location)
-        if current in seen:
-            chain.append((current, -1))  # loop
-            return chain
-        seen.add(current)
-    return chain
+        seen.add(url)
 
 
 def judge(source: str, expected: str, chain: list[tuple[str, int]]) -> list[str]:
@@ -78,9 +82,11 @@ def judge(source: str, expected: str, chain: list[tuple[str, int]]) -> list[str]
     hops = len(chain) - 1
     if hops > 1:
         problems.append(f"Redirect chain of {hops} hops; point it straight at the new URL")
-    if normalise(final_url) != normalise(expected):
+    if resolve(final_url, "") != resolve(expected, ""):
         problems.append(f"Ends at {final_url}, expected {expected}")
-    if final_status != 200:
+    if final_status in REDIRECT_CODES:
+        problems.append(f"Gave up after {hops} hops")
+    elif final_status != 200:
         problems.append(f"Final page answers {final_status}")
     return problems
 
@@ -89,7 +95,7 @@ async def check_map(
     rows: list[tuple[str, str]], concurrency: int = 10, client: httpx.AsyncClient | None = None
 ) -> list[RedirectCheck]:
     own = client is None
-    client = client or httpx.AsyncClient(timeout=15, headers={"User-Agent": "seo-audit-cli/0.1"})
+    client = client or httpx.AsyncClient(timeout=15, headers={"User-Agent": USER_AGENT})
     sem = asyncio.Semaphore(concurrency)
 
     async def one(src: str, dst: str) -> RedirectCheck:

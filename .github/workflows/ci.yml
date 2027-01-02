@@ -24,5 +24,10 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: mypy src
       - run: pytest
+      - run: pip-audit --skip-editable
       - name: The CLI installs and runs
-        run: seo-audit --help
+        run: |
+          seo-audit --help
+          # An audit that can't reach the site must not pass.
+          code=0; seo-audit crawl http://127.0.0.1:9 || code=$?
+          [ "$code" = 2 ]

@@ -138,7 +138,7 @@ document.title = `SEO audit: ${host}`;
 $("main-gauge").innerHTML = gauge(D.score, 168, 13);
 const { error, warning, notice } = D.counts;
 $("site").textContent = `${host} scores ${D.score} out of 100`;
-$("when").textContent = `${many(D.pages.length, "page")} checked on ${new Date(D.generated).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}: ${many(error, "error")}, ${many(warning, "warning")} and ${many(notice, "notice")}.`;
+$("when").textContent = `${many(D.pages.length, "page")}${D.limit_reached ? " (the limit set for this audit; the site has more)" : ""} checked on ${new Date(D.generated).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}: ${many(error, "error")}, ${many(warning, "warning")} and ${many(notice, "notice")}.`;
 $("areas").innerHTML = D.areas.map((a) => `<div class="area"><div class="gauge">${gauge(a.score, 66, 6, "%")}</div><div><h2>${esc(a.name)}</h2><p>${esc(a.about)}</p></div></div>`).join("");
 
 // Findings grouped by kind, worst first.

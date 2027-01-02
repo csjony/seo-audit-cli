@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "respx>=0.22", "ruff>=0.8", "mypy>=1.13"]
+dev = ["pytest>=8", "respx>=0.22", "ruff>=0.8", "mypy>=1.13", "pip-audit>=2.9"]
 
 [project.scripts]
 seo-audit = "seo_audit.cli:app"

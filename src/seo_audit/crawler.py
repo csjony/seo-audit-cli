@@ -1,22 +1,28 @@
 """A polite same-site crawler: follows robots.txt, limits pages and requests at a time, reads the
-sitemap, then adds the findings that need the whole site (broken links, duplicates, orphans)."""
+sitemaps, then adds the findings that need the whole site (broken links, duplicates, orphans)."""
 
 from __future__ import annotations
 
 import asyncio
+import html
 import re
 import time
+import zlib
 from collections import Counter, deque
 from dataclasses import dataclass, field
-from urllib.parse import urlparse
-from urllib.robotparser import RobotFileParser
+from urllib.parse import urlsplit
 
 import httpx
 
-from .pages import SEVERITIES, PageReport, Severity, analyse, normalise
+from .pages import SEVERITIES, PageReport, Severity, analyse, normalise, resolve
+from .robots import Robots
+from .web import MAX_BYTES, USER_AGENT, Fetched, fetch
 
-USER_AGENT = "seo-audit-cli/0.2 (+https://github.com/csjony/seo-audit-cli)"
 DEEP = 3  # pages more clicks than this from the start page are hard for people and crawlers to reach
+
+
+class CrawlError(Exception):
+    """The site couldn't be crawled at all, so there is nothing to score."""
 
 
 @dataclass
@@ -29,6 +35,7 @@ class CrawlResult:
     redirects: dict[str, str] = field(default_factory=dict)  # internal URL -> where it ends up
     sitemap_url: str | None = None
     sitemap_urls: list[str] = field(default_factory=list)
+    limit_reached: bool = False  # the site has more pages than the crawl was allowed to read
     seconds: float = 0.0
 
     @property
@@ -45,78 +52,106 @@ class CrawlResult:
         return c
 
 
+def _is_html(content_type: str) -> bool:
+    return "html" in content_type.lower()
+
+
 async def crawl(
     start_url: str, max_pages: int = 200, concurrency: int = 5, client: httpx.AsyncClient | None = None
 ) -> CrawlResult:
     started = time.monotonic()
-    start = normalise(start_url)
-    host = urlparse(start).netloc
-    own_client = client is None
-    client = client or httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT}, timeout=15, follow_redirects=True, http2=False
-    )
-    robots = await _robots(client, start)
-    result = CrawlResult(start_url=start)
-    result.sitemap_url, result.sitemap_urls = await _sitemap(client, start, robots)
+    own = httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=15) if client is None else None
+    try:
+        result = await _crawl(own or client or httpx.AsyncClient(), start_url, max_pages, concurrency)
+    finally:
+        if own:
+            await own.aclose()
+    result.seconds = round(time.monotonic() - started, 2)
+    return result
 
+
+async def _crawl(client: httpx.AsyncClient, start_url: str, max_pages: int, concurrency: int) -> CrawlResult:
+    start, first = await _open(client, start_url)
+    host = urlsplit(start).netloc
+    robots = await _robots(client, start)
+    if not robots.allows(USER_AGENT, start):
+        raise CrawlError(f"robots.txt doesn't allow crawling {start}")
+
+    result = CrawlResult(start_url=start)
+    result.sitemap_url, result.sitemap_urls = await _sitemaps(client, start, robots)
     seen: set[str] = {start}
     queue: asyncio.Queue[str] = asyncio.Queue()
-    queue.put_nowait(start)
-    # Pages only the sitemap knows about are crawled too, so orphans and dead entries show up.
-    for url in result.sitemap_urls:
-        if urlparse(url).netloc == host and url not in seen and len(seen) < max_pages:
-            seen.add(url)
-            queue.put_nowait(url)
     statuses: dict[str, int] = {}
     by_url: dict[str, PageReport] = {}
-    sem = asyncio.Semaphore(concurrency)
+    delay = robots.delay(USER_AGENT)
+    pace = asyncio.Lock()
+
+    def on_site(url: str) -> bool:
+        return urlsplit(url).netloc == host
+
+    def enqueue(url: str) -> None:
+        if url in seen or not on_site(url):
+            return
+        if len(seen) >= max_pages:
+            result.limit_reached = True
+            return
+        seen.add(url)
+        queue.put_nowait(url)
+
+    async def visit(url: str) -> None:
+        if not robots.allows(USER_AGENT, url):
+            result.blocked_by_robots.append(url)
+            return
+        if url == start:
+            got = first
+        else:
+            if delay:
+                async with pace:
+                    await asyncio.sleep(delay)
+            got = await fetch(
+                client, url, wanted=_is_html, allowed=lambda u: on_site(u) and robots.allows(USER_AGENT, u)
+            )
+        final = resolve(url, got.url) or got.url
+        statuses[url] = got.status
+        if got.hops and got.status >= 0 and final != url:
+            result.redirects[url] = final
+            if got.blocked:
+                return  # it leads to another site, or to a page we may not open
+            statuses[final] = got.status
+            seen.add(final)
+        if final in by_url or got.status <= 0 or not _is_html(got.headers.get("content-type", "")):
+            return
+        page = by_url[final] = analyse(final, got.status, got.text, got.headers, got.ms)
+        page.size_bytes = len(got.content)
+        for link in page.links:
+            enqueue(link)
 
     async def worker() -> None:
         while True:
             url = await queue.get()
-            try:
-                if not robots.can_fetch(USER_AGENT, url):
-                    result.blocked_by_robots.append(url)
-                    continue
-                async with sem:
-                    t0 = time.monotonic()
-                    try:
-                        resp = await client.get(url)
-                    except httpx.HTTPError:
-                        statuses[url] = 0
-                        continue
-                    ms = round((time.monotonic() - t0) * 1000)
-                statuses[url] = resp.status_code
-                final = normalise(str(resp.url))
-                if resp.history and final != url:
-                    result.redirects[url] = final
-                    statuses[final] = resp.status_code
-                    if final in by_url or urlparse(final).netloc != host:
-                        continue
-                    seen.add(final)
-                if "html" not in resp.headers.get("content-type", ""):
-                    continue
-                page = analyse(final, resp.status_code, resp.text, dict(resp.headers), ms)
-                if final in by_url:
-                    continue
-                by_url[final] = page
-                for link in page.links:
-                    if urlparse(link).netloc == host and link not in seen and len(seen) < max_pages:
-                        seen.add(link)
-                        queue.put_nowait(link)
-            finally:
-                queue.task_done()
+            await visit(url)
+            queue.task_done()
 
     workers = [asyncio.create_task(worker()) for _ in range(concurrency)]
-    await queue.join()
-    for w in workers:
-        w.cancel()
-    if own_client:
-        await client.aclose()
+    try:
+        queue.put_nowait(start)
+        # First what a visitor can click to, then what only the sitemap knows: orphans, dead entries.
+        for urls in ([], result.sitemap_urls):
+            for url in urls:
+                enqueue(url)
+            finished = asyncio.create_task(queue.join())
+            await asyncio.wait({finished, *workers}, return_when=asyncio.FIRST_COMPLETED)
+            for w in workers:
+                if w.done():
+                    w.result()  # a worker only ever ends by failing: say why instead of waiting for ever
+    finally:
+        for w in workers:
+            w.cancel()
 
+    if not by_url:
+        raise CrawlError(f"{start} isn't an HTML page")
     result.pages = sorted(by_url.values(), key=lambda p: p.url)
     _site_findings(result, statuses)
-    result.seconds = round(time.monotonic() - started, 2)
     return result
 
 
@@ -133,9 +168,10 @@ def _site_findings(result: CrawlResult, statuses: dict[str, int]) -> None:
         for link in dict.fromkeys(p.links):
             incoming.setdefault(result.redirects.get(link, link), set()).add(p.url)
             status = statuses.get(link)
-            if status is not None and (status == 0 or status >= 400):
-                result.broken_links.append((p.url, link, status))
-                p.add("broken_link", "error", f"Links to a broken page: {link} ({status or 'no response'})")
+            if status is not None and (status <= 0 or status >= 400):
+                result.broken_links.append((p.url, link, max(status, 0)))
+                reason = {0: "no response", -1: "redirects in a loop"}.get(status, str(status))
+                p.add("broken_link", "error", f"Links to a broken page: {link} ({reason})")
             elif link in result.redirects:
                 p.add(
                     "links_to_redirect", "warning", f"Links to a redirect: {link} -> {result.redirects[link]}"
@@ -195,44 +231,66 @@ def _site_findings(result: CrawlResult, statuses: dict[str, int]) -> None:
             )
 
 
-async def _robots(client: httpx.AsyncClient, start: str) -> RobotFileParser:
-    parts = urlparse(start)
-    parser = RobotFileParser()
+async def _open(client: httpx.AsyncClient, start_url: str) -> tuple[str, Fetched]:
+    """The start page, and its real address: "example.com" often turns out to be https://www.example.com/."""
     try:
-        resp = await client.get(f"{parts.scheme}://{parts.netloc}/robots.txt")
-        parser.parse(resp.text.splitlines() if resp.status_code == 200 else [])
-    except httpx.HTTPError:
-        parser.parse([])
-    return parser
+        url = normalise(start_url if "://" in start_url else f"https://{start_url}")
+    except ValueError as e:
+        raise CrawlError(f"{start_url} isn't a URL") from e
+    got = await fetch(client, url, wanted=_is_html)
+    if got.status <= 0:
+        raise CrawlError(f"{url} {'redirects in a loop' if got.status else 'gave no answer'}")
+    return resolve(url, got.url) or url, Fetched(
+        got.url, got.status, got.headers, got.content, got.encoding, ms=got.ms
+    )
 
 
-LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.IGNORECASE)
+async def _robots(client: httpx.AsyncClient, start: str) -> Robots:
+    """No robots.txt means everything may be crawled. One the site fails to serve means nothing may:
+    search engines stop too, so that is the finding."""
+    got = await fetch(client, resolve(start, "/robots.txt") or start)
+    if got.status <= 0 or got.status == 429 or got.status >= 500:
+        raise CrawlError(
+            f"robots.txt answers {got.status if got.status > 0 else 'nothing'}, "
+            "so neither this tool nor a search engine will crawl the site"
+        )
+    return Robots(got.text if got.status == 200 else "")
 
 
-async def _sitemap(
-    client: httpx.AsyncClient, start: str, robots: RobotFileParser
-) -> tuple[str | None, list[str]]:
-    """The sitemap named in robots.txt, or /sitemap.xml. Follows one level of sitemap index."""
-    parts = urlparse(start)
-    candidates = robots.site_maps() or [f"{parts.scheme}://{parts.netloc}/sitemap.xml"]
-    for url in candidates:
-        try:
-            resp = await client.get(url)
-        except httpx.HTTPError:
+LOC = re.compile(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)", re.IGNORECASE)
+MAX_SITEMAPS = 50
+
+
+async def _sitemaps(client: httpx.AsyncClient, start: str, robots: Robots) -> tuple[str | None, list[str]]:
+    """Every sitemap named in robots.txt, or /sitemap.xml, and the ones those list in turn."""
+    first: str | None = None
+    todo = deque(u for s in robots.sitemaps or ["/sitemap.xml"] if (u := resolve(start, s)))
+    done: set[str] = set()
+    urls: dict[str, None] = {}
+    while todo and len(done) < MAX_SITEMAPS:
+        url = todo.popleft()
+        if url in done:
             continue
-        if resp.status_code != 200:
+        done.add(url)
+        got = await fetch(client, url)
+        if got.status != 200:
             continue
-        locs = [normalise(x) for x in LOC.findall(resp.text)]
-        urls: list[str] = []
-        for loc in locs:
-            if loc.endswith(".xml"):
-                try:
-                    child = await client.get(loc)
-                except httpx.HTTPError:
-                    continue
-                if child.status_code == 200:
-                    urls += [normalise(x) for x in LOC.findall(child.text)]
-            else:
-                urls.append(loc)
-        return url, list(dict.fromkeys(urls))
-    return None, []
+        text = _unzip(got.content).decode("utf-8", errors="replace")
+        locs = [u for loc in LOC.findall(text) if (u := resolve(url, html.unescape(loc)))]
+        if "<sitemapindex" in text:
+            todo.extend(locs)
+        elif "<urlset" in text:
+            urls.update(dict.fromkeys(locs))
+        else:
+            continue  # a friendly "not found" page that answers 200
+        first = first or url
+    return first, list(urls)
+
+
+def _unzip(content: bytes) -> bytes:
+    if not content.startswith(b"\x1f\x8b"):
+        return content
+    try:
+        return zlib.decompressobj(wbits=31).decompress(content, MAX_BYTES * 5)
+    except zlib.error:
+        return b""
