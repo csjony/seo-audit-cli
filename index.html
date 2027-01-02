@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEO audit: one command finds what's hurting a site in search</title>
+<meta name="description" content="A command-line tool that crawls a site, scores its health and writes a report of broken links, missing titles, slow pages and bad redirects to share.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b3d27'/%3E%3Ccircle cx='14' cy='14' r='6.5' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='m19 19 6 6' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root { --bg:#fff; --soft:#f4f6f3; --line:#dfe4dc; --ink:#18211b; --muted:#59645c; --link:#0b5d3b;
+  --err:#bd2318; --err-bg:#fdecea; --warn:#8f5200; --warn-bg:#fdf1dc; --note:#4a5a68; --note-bg:#eaf0f4; --ok:#0b7a48; --ok-bg:#e4f5ec;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+button, input { font:inherit; color:inherit; } button { cursor:pointer; }
+h1,h2,h3,p,ul,dl,dd { margin:0; } a { color:var(--link); }
+:focus-visible { outline:3px solid #7cc3a0; outline-offset:2px; border-radius:6px; }
+.wrap { max-width:1160px; margin:0 auto; padding:0 28px; }
+.muted { color:var(--muted); } .ok { color:var(--ok); }
+
+/* The verdict */
+.verdict { display:grid; grid-template-columns:auto minmax(0,1fr); gap:44px; align-items:center; padding-top:36px; padding-bottom:32px; }
+.gauge { position:relative; display:grid; place-items:center; }
+.gauge svg { display:block; transform:rotate(-90deg); }
+.gauge b { position:absolute; font-weight:650; font-variant-numeric:tabular-nums; }
+#main-gauge b { font-size:58px; letter-spacing:-2px; }
+.verdict .site { font-size:30px; line-height:1.2; letter-spacing:-.6px; font-weight:680; }
+.verdict .when { margin-top:6px; color:var(--muted); }
+.areas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; margin-top:26px; }
+.area { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:center; }
+.area .gauge b { font-size:17px; } .key { font-size:14px; } .area h2 { font-size:16px; font-weight:650; line-height:1.25; } .area p { font-size:14px; line-height:1.35; color:var(--muted); margin-top:2px; }
+
+/* What to fix, and the pages it's on */
+.fix { background:var(--soft); padding:32px 0 36px; }
+.head { display:flex; justify-content:space-between; align-items:center; gap:12px 20px; flex-wrap:wrap; margin-bottom:16px; }
+.head h2, .plain h2 { font-size:22px; font-weight:680; letter-spacing:-.3px; }
+.seg { display:flex; background:#e4e9e1; border-radius:10px; padding:3px; }
+.seg button { border:0; background:none; border-radius:8px; padding:5px 13px; font-size:15px; } .seg button[aria-pressed=true] { background:#fff; font-weight:600; }
+.split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:22px; align-items:start; }
+.issues { display:grid; gap:2px; background:#fff; border-radius:14px; padding:6px; }
+.issue { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:12px; align-items:center; border:0; background:none; border-radius:9px; padding:10px 12px; text-align:left; }
+.issue:hover { background:var(--soft); } .issue[aria-pressed=true] { background:var(--ink); color:#fff; } .issue[aria-pressed=true] .n { color:#d5dcd6; }
+.issue .n { color:var(--muted); font-size:14px; white-space:nowrap; }
+.more { border:0; background:none; color:var(--link); font-weight:600; padding:11px 12px 9px; text-align:left; }
+.dot { width:11px; height:11px; background:var(--note); border-radius:50%; } .dot.error { background:#d63a2d; border-radius:2px; transform:rotate(45deg); } .dot.warning { background:#e08a00; border-radius:2px; }
+.issue[aria-pressed=true] .dot.notice { background:#a9bccb; }
+.panel { background:#fff; border-radius:14px; padding:22px 24px; position:sticky; top:16px; }
+.panel h3 { font-size:20px; letter-spacing:-.2px; margin-top:8px; } .panel .do { margin-top:6px; max-width:58ch; }
+.panel ul { list-style:none; padding:0; margin-top:16px; }
+.panel li { border-top:1px solid var(--line); padding:9px 0; } .panel li small { display:block; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
+.sev { display:inline-block; font-size:14px; font-weight:600; padding:1px 9px; border-radius:6px; white-space:nowrap; }
+.sev.error { color:var(--err); background:var(--err-bg); } .sev.warning { color:var(--warn); background:var(--warn-bg); } .sev.notice { color:var(--note); background:var(--note-bg); }
+.pagelink { border:0; background:none; padding:0; color:var(--link); font-weight:600; text-decoration:underline; text-underline-offset:3px; text-align:left; overflow-wrap:anywhere; }
+
+/* Pages */
+.plain { padding:36px 0 8px; }
+.search { flex:1; max-width:340px; min-width:200px; padding:8px 14px; border:1px solid #b9c3bb; border-radius:10px; background:#fff; }
+.scroll { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th, td { text-align:left; padding:10px 14px 10px 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+th { font-weight:500; color:var(--muted); font-size:14px; white-space:nowrap; } th button { border:0; background:none; padding:0; color:inherit; }
+th[aria-sort] button { color:var(--ink); font-weight:650; }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } td .t { display:block; color:var(--muted); font-size:14px; }
+.score { display:inline-block; min-width:40px; text-align:center; font-weight:650; border-radius:7px; padding:2px 6px; }
+.good { color:var(--ok); background:var(--ok-bg); } .mid { color:var(--warn); background:var(--warn-bg); } .bad { color:var(--err); background:var(--err-bg); }
+.two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:48px; }
+.two h2, #redirects-box h2 { margin-bottom:12px; }
+.bars { display:grid; gap:9px; margin-bottom:14px; } .bar { display:grid; grid-template-columns:120px minmax(0,1fr); gap:12px; align-items:center; }
+.bar span { display:flex; align-items:center; gap:9px; } .bar i { display:block; height:16px; border-radius:4px; background:#2d8a5f; }
+.hops { display:flex; flex-wrap:wrap; gap:5px; align-items:center; } .hops .st { font-weight:650; border-radius:6px; padding:0 7px; background:var(--ok-bg); color:var(--ok); } .hops .st.bad { background:var(--err-bg); color:var(--err); }
+footer { color:var(--muted); font-size:15px; padding:30px 0 40px; }
+
+/* One page, opened */
+dialog { border:0; padding:0; border-radius:18px; width:min(760px,calc(100vw - 28px)); max-height:88vh; color:var(--ink); }
+dialog::backdrop { background:rgb(20 34 26 / .55); }
+.sheet { padding:24px 28px 28px; } .sheet .bar1 { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; }
+.sheet h2 { font-size:21px; overflow-wrap:anywhere; } .sheet h3 { font-size:16px; margin:22px 0 8px; }
+.close { border:1px solid var(--line); background:#fff; border-radius:9px; padding:5px 14px; }
+.snippet { border:1px solid var(--line); border-radius:12px; padding:14px 18px; }
+.snippet .u { font-size:14px; color:var(--muted); overflow-wrap:anywhere; } .snippet .h { color:#1f3fa8; font-size:20px; line-height:1.3; margin:2px 0; } .snippet .d { font-size:15px; color:#3f4a43; }
+.snippet .gap { color:var(--err); }
+.findings { list-style:none; padding:0; display:grid; gap:10px; } .findings li { display:grid; grid-template-columns:78px minmax(0,1fr); gap:12px; } .findings .sev { justify-self:start; align-self:start; } .findings small { display:block; color:var(--muted); font-size:15px; }
+.kv { display:grid; grid-template-columns:140px minmax(0,1fr); gap:5px 14px; font-size:15px; } .kv dt { color:var(--muted); } .kv dd { overflow-wrap:anywhere; }
+
+@media (max-width:940px) { .areas { grid-template-columns:1fr 1fr; } .split, .two { grid-template-columns:minmax(0,1fr); } .two { gap:30px; } .panel { position:static; padding:8px 12px 14px; } }
+@media (max-width:620px) {
+  .wrap { padding:0 16px; } .verdict { grid-template-columns:minmax(0,1fr); gap:20px; padding-top:24px; padding-bottom:24px; } #main-gauge { justify-self:start; } .verdict .site { font-size:25px; }
+  .areas { grid-template-columns:minmax(0,1fr); gap:14px; } .issue { padding:10px 8px; } #redirects-box table { min-width:640px; }
+  .opt { display:none; } .sheet { padding:18px 16px 22px; } .kv { grid-template-columns:108px minmax(0,1fr); } td, th { padding-right:10px; }
+}
+@media print { .fix { background:none; } .panel { position:static; } .seg, .search { display:none; } }
+</style>
+</head>
+<body>
+<style>
+@font-face { font-family:"Public Sans"; src:url(fonts/public-sans-latin-wght-normal.woff2) format("woff2"); font-weight:100 900; font-display:swap; }
+.lead { background:#0c3b28; color:#fff; }
+.lead .row { display:flex; justify-content:space-between; gap:16px; align-items:center; padding-top:16px; }
+.lead .row span { font-weight:650; } .lead a { color:#c9efd9; }
+.lead h1 { font-size:clamp(28px,4.2vw,42px); line-height:1.12; letter-spacing:-1px; font-weight:700; max-width:21ch; padding-top:34px; text-wrap:balance; }
+.lead .run { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-top:20px; padding-bottom:32px; }
+.lead code { font:15px/1.4 var(--mono); background:#072a1b; border-radius:9px; padding:10px 14px; overflow-wrap:anywhere; }
+.lead .run > span { color:#c9efd9; } .lead .flag { white-space:nowrap; }
+.term { background:#0f1f17; color:#dbe8df; border-radius:14px; padding:18px 20px; font:14px/1.6 var(--mono); overflow:auto; max-height:460px; margin:12px 0 22px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.term .cmd { color:#fff; font-weight:700; } .term .url { color:#9fd8ba; } .term .bad { color:#ff9d92; } .term .warn { color:#f5c36b; } .term .dim { color:#a3b5a9; }
+.run2 details { border-top:1px solid var(--line); padding:12px 0; } .run2 summary { cursor:pointer; font-weight:600; color:var(--link); }
+</style>
+<header class="lead">
+  <div class="wrap row"><span>SEO audit</span><a href="https://github.com/csjony/seo-audit-cli">Source on GitHub</a></div>
+  <div class="wrap"><h1>One command finds what's hurting a site in search.</h1></div>
+  <div class="wrap run"><code>seo-audit crawl https://www.fernway.example <span class="flag">--html report.html</span></code><span>wrote the report below. The shop and its faults are made up.</span></div>
+</header>
+
+<main>
+  <div class="wrap verdict">
+    <div class="gauge" id="main-gauge"></div>
+    <div><h2 class="site" id="site"></h2><p class="when" id="when"></p><div class="areas" id="areas"></div><p class="when key">Small dials: pages with no error or warning of that kind.</p></div>
+  </div>
+  <section class="fix" aria-labelledby="fix-h"><div class="wrap">
+    <div class="head"><h2 id="fix-h">What to fix first</h2><div class="seg" id="sevs" role="group" aria-label="Show"></div></div>
+    <div class="split"><div class="issues" id="issues"></div><div class="panel" id="panel" aria-live="polite"></div></div>
+  </div></section>
+  <section class="plain" aria-labelledby="pages-h"><div class="wrap">
+    <div class="head"><h2 id="pages-h">Every page</h2><input class="search" id="filter" type="search" placeholder="Find a page" aria-label="Find a page by address or title"></div>
+    <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="pages"></tbody></table></div>
+  </div></section>
+  <section class="plain"><div class="wrap two">
+    <div><h2>Broken links</h2><div id="broken"></div></div>
+    <div><h2>Clicks from the start page</h2><div class="bars" id="depths"></div><p class="muted" id="sitemap"></p></div>
+  </div></section>
+  <section class="plain" id="redirects-box" hidden><div class="wrap"><h2>Old addresses after a move</h2><p class="muted" id="redirect-count"></p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Old addresses"><table><thead><tr><th>Old address</th><th>What happens now</th><th>Result</th></tr></thead><tbody id="redirects"></tbody></table></div></div></section>
+</main>
+<section class="plain run2" aria-labelledby="term-h"><div class="wrap">
+  <h2 id="term-h">The same run in the terminal</h2>
+  <p class="muted" style="margin:6px 0 14px">The command ends with an error code when it finds problems, so it can stop a release from going out.</p>
+  <details><summary>The crawl</summary><pre class="term" tabindex="0"><span class="cmd">$ seo-audit crawl https://www.fernway.example/ --redirect-map redirect-map.csv --html report.html</span>
+Crawled 21 pages of <span class="url">https://www.fernway.example/,</span> 17 with issues.
+Health score 88/100: 6 errors, 15 warnings, 17 notices.
+
+<span class="url">https://www.fernway.example/blog/spring-planting</span>  (score 59)
+  - <span class="bad">error</span>   Links to a broken page: <span class="url">https://www.fernway.example/blog/old-post</span> (404)
+  - <span class="warn">warning</span> Canonical points elsewhere: <span class="url">https://www.fernway.example/blog/spring-planting-guide</span>
+  - <span class="warn">warning</span> Links to a redirect: <span class="url">https://www.fernway.example/old/pricing.html</span> -&gt; <span class="url">https://www.fernway.example/pricing</span>
+  - <span class="warn">warning</span> Title also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/</span>  (score 66)
+  - <span class="bad">error</span>   Links to a broken page: <span class="url">https://www.fernway.example/catalogue-2026.pdf</span> (404)
+  - <span class="warn">warning</span> hreflang de points to <span class="url">https://www.fernway.example/de/,</span> which doesn&#x27;t link back
+  - <span class="warn">warning</span> Title also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/team</span>  (score 71)
+  - <span class="warn">warning</span> Title is 94 characters (aim for 15-60)
+  - <span class="warn">warning</span> No &lt;h1&gt;
+  - <span class="warn">warning</span> No viewport meta tag, so phones show the desktop layout
+  - <span class="dim">notice</span>  Meta description is 163 characters (aim for 50-160)
+  - <span class="dim">notice</span>  No lang attribute on &lt;html&gt;
+  - <span class="dim">notice</span>  No Open Graph title and image for link previews
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/tools/shears</span>  (score 73)
+  - <span class="bad">error</span>   1 JSON-LD block(s) that aren&#x27;t valid JSON
+  - <span class="warn">warning</span> Took 1106 ms to respond
+
+<span class="url">https://www.fernway.example/blog/old-post</span>  (score 80)
+  - <span class="bad">error</span>   HTTP 404
+
+<span class="url">https://www.fernway.example/catalogue-2026.pdf</span>  (score 80)
+  - <span class="bad">error</span>   HTTP 404
+
+<span class="url">https://www.fernway.example/discontinued-hoe</span>  (score 80)
+  - <span class="bad">error</span>   HTTP 404
+
+<span class="url">https://www.fernway.example/pricing</span>  (score 82)
+  - <span class="warn">warning</span> Missing meta description
+  - <span class="warn">warning</span> 1 image(s) without alt text
+  - <span class="dim">notice</span>  2 &lt;h1&gt; tags
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/about</span>  (score 86)
+  - <span class="warn">warning</span> noindex
+  - <span class="warn">warning</span> In the sitemap, but not indexable here
+
+<span class="url">https://www.fernway.example/care/sharpening</span>  (score 93)
+  - <span class="warn">warning</span> 1 image(s) without alt text
+
+<span class="url">https://www.fernway.example/garden-guide</span>  (score 93)
+  - <span class="warn">warning</span> No crawled page links here; only the sitemap knows it
+
+<span class="url">https://www.fernway.example/tools/trowels</span>  (score 94)
+  - <span class="dim">notice</span>  Meta description is 44 characters (aim for 50-160)
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+  - <span class="dim">notice</span>  Meta description also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/blog/winter-storage</span>  (score 96)
+  - <span class="dim">notice</span>  4 clicks from the start page
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/contact</span>  (score 96)
+  - <span class="dim">notice</span>  Only 15 words of text
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/tools/pruners</span>  (score 96)
+  - <span class="dim">notice</span>  Meta description is 44 characters (aim for 50-160)
+  - <span class="dim">notice</span>  Meta description also used on 1 other page(s)
+
+<span class="url">https://www.fernway.example/blog/page/2</span>  (score 98)
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+<span class="url">https://www.fernway.example/blog/page/3</span>  (score 98)
+  - <span class="dim">notice</span>  Indexable, but missing from the sitemap
+
+Broken links:
+  <span class="url">https://www.fernway.example/</span> -&gt; <span class="url">https://www.fernway.example/catalogue-2026.pdf</span> (404)
+  <span class="url">https://www.fernway.example/blog/spring-planting</span> -&gt; <span class="url">https://www.fernway.example/blog/old-post</span> (404)
+
+Duplicate title &#x27;Fernway Garden Tools&#x27; on 2 pages
+
+Sitemap <span class="url">https://www.fernway.example/sitemap.xml:</span> 11 URLs
+
+Redirect map: 1 correct, 5 with problems.
+
+HTML report: report.html
+<span class="dim">(exit code 1)</span></pre></details>
+  <details><summary>The old addresses on their own</summary><pre class="term" tabindex="0"><span class="cmd">$ seo-audit redirects redirect-map.csv</span>
+Checked 6 redirects: 1 correct, 5 with problems.
+
+<span class="url">https://www.fernway.example/old/pricing.html</span>
+  - Temporary redirect (302); use 301 so rankings move
+
+<span class="url">https://www.fernway.example/old/about-us</span>
+  - Redirect chain of 2 hops; point it straight at the new URL
+
+<span class="url">https://www.fernway.example/old/team</span>
+  - Ends at <span class="url">https://www.fernway.example/team-page,</span> expected <span class="url">https://www.fernway.example/team</span>
+  - Final page answers 404
+
+<span class="url">https://www.fernway.example/old/contact</span>
+  - Answers 200, not a permanent redirect (301)
+  - Ends at <span class="url">https://www.fernway.example/old/contact,</span> expected <span class="url">https://www.fernway.example/contact</span>
+
+<span class="url">https://www.fernway.example/old/loop-a</span>
+  - Redirect loop
+<span class="dim">(exit code 1)</span></pre></details>
+  <p style="padding-top:14px"><a href="report.html" download="fernway-seo-report.html">Download the report as one file</a> to see what a client would get.</p>
+</div></section>
+
+<footer><div class="wrap">Made with seo-audit-cli. A page starts at 100 and loses 20 for each error, 7 for each warning and 2 for each notice; the site's score is the average.</div></footer>
+<dialog id="page" aria-labelledby="page-title"><div class="sheet" id="sheet"></div></dialog>
+<script id="data" type="application/json">{"start_url": "https://www.fernway.example/", "pages": [{"url": "https://www.fernway.example/", "status": 200, "title": "Fernway Garden Tools", "description": "Garden tools that last, made and sharpened in Leeds, with free repairs for the first two years.", "canonical": null, "noindex": false, "h1": ["Garden tools that last"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 161, "open_graph": {"og:title": "Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {"de": "https://www.fernway.example/de/", "en": "https://www.fernway.example/"}, "response_ms": 17, "size_bytes": 1717, "depth": 0, "inlinks": 17, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/tools/rakes", "https://www.fernway.example/catalogue-2026.pdf", "https://www.fernway.example/de/", "https://www.fernway.example/team"], "findings": [{"code": "broken_link", "severity": "error", "message": "Links to a broken page: https://www.fernway.example/catalogue-2026.pdf (404)"}, {"code": "hreflang_no_return", "severity": "warning", "message": "hreflang de points to https://www.fernway.example/de/, which doesn't link back"}, {"code": "duplicate_title", "severity": "warning", "message": "Title also used on 1 other page(s)"}], "score": 66, "indexable": true}, {"url": "https://www.fernway.example/about", "status": 200, "title": "About us | Fernway Garden Tools", "description": "About us: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": true, "h1": ["About us"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 158, "open_graph": {"og:title": "About us | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 8, "size_bytes": 1553, "depth": 1, "inlinks": 17, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "noindex", "severity": "warning", "message": "noindex"}, {"code": "sitemap_not_indexable", "severity": "warning", "message": "In the sitemap, but not indexable here"}], "score": 86, "indexable": false}, {"url": "https://www.fernway.example/blog/", "status": 200, "title": "Blog | Fernway Garden Tools", "description": "Blog: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Blog"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 160, "open_graph": {"og:title": "Blog | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 5, "size_bytes": 1589, "depth": 1, "inlinks": 17, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/blog/spring-planting", "https://www.fernway.example/blog/page/2", "https://www.fernway.example/team"], "findings": [], "score": 100, "indexable": true}, {"url": "https://www.fernway.example/blog/old-post", "status": 404, "title": "Page not found | Fernway", "description": "Page not found: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Not found"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 12, "open_graph": {"og:title": "Page not found | Fernway", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 4, "size_bytes": 696, "depth": 3, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "http_error", "severity": "error", "message": "HTTP 404"}], "score": 80, "indexable": false}, {"url": "https://www.fernway.example/blog/page/2", "status": 200, "title": "Blog, page 2 | Fernway Garden Tools", "description": "Blog, page 2: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Blog, page 2"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 157, "open_graph": {"og:title": "Blog, page 2 | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 7, "size_bytes": 1552, "depth": 2, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/blog/page/3", "https://www.fernway.example/team"], "findings": [{"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}], "score": 98, "indexable": true}, {"url": "https://www.fernway.example/blog/page/3", "status": 200, "title": "Blog, page 3 | Fernway Garden Tools", "description": "Blog, page 3: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Blog, page 3"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 159, "open_graph": {"og:title": "Blog, page 3 | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 4, "size_bytes": 1574, "depth": 3, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/blog/winter-storage", "https://www.fernway.example/team"], "findings": [{"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}], "score": 98, "indexable": true}, {"url": "https://www.fernway.example/blog/spring-planting", "status": 200, "title": "Fernway Garden Tools", "description": "Fernway Garden Tools: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": "https://www.fernway.example/blog/spring-planting-guide", "noindex": false, "h1": ["Spring planting"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 163, "open_graph": {"og:title": "Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 7, "size_bytes": 1677, "depth": 2, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/blog/old-post", "https://www.fernway.example/old/pricing.html", "https://www.fernway.example/team"], "findings": [{"code": "canonical_elsewhere", "severity": "warning", "message": "Canonical points elsewhere: https://www.fernway.example/blog/spring-planting-guide"}, {"code": "broken_link", "severity": "error", "message": "Links to a broken page: https://www.fernway.example/blog/old-post (404)"}, {"code": "links_to_redirect", "severity": "warning", "message": "Links to a redirect: https://www.fernway.example/old/pricing.html -> https://www.fernway.example/pricing"}, {"code": "duplicate_title", "severity": "warning", "message": "Title also used on 1 other page(s)"}], "score": 59, "indexable": false}, {"url": "https://www.fernway.example/blog/winter-storage", "status": 200, "title": "Storing tools over winter | Fernway Garden Tools", "description": "Storing tools over winter: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Winter storage"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 156, "open_graph": {"og:title": "Storing tools over winter | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 2, "size_bytes": 1564, "depth": 4, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "deep", "severity": "notice", "message": "4 clicks from the start page"}, {"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}], "score": 96, "indexable": true}, {"url": "https://www.fernway.example/care/sharpening", "status": 200, "title": "How to sharpen garden tools | Fernway", "description": "How to sharpen garden tools: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Sharpening"], "images_without_alt": 1, "lang": "en", "viewport": true, "word_count": 157, "open_graph": {"og:title": "How to sharpen garden tools | Fernway", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 10, "size_bytes": 1572, "depth": 1, "inlinks": 17, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "image_alt", "severity": "warning", "message": "1 image(s) without alt text"}], "score": 93, "indexable": true}, {"url": "https://www.fernway.example/catalogue-2026.pdf", "status": 404, "title": "Page not found | Fernway", "description": "Page not found: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Not found"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 12, "open_graph": {"og:title": "Page not found | Fernway", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 10, "size_bytes": 696, "depth": 1, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "http_error", "severity": "error", "message": "HTTP 404"}], "score": 80, "indexable": false}, {"url": "https://www.fernway.example/contact", "status": 200, "title": "Contact us | Fernway Garden Tools", "description": "Contact us: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Contact"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 15, "open_graph": {"og:title": "Contact us | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 9, "size_bytes": 743, "depth": 1, "inlinks": 17, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "thin_content", "severity": "notice", "message": "Only 15 words of text"}, {"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}], "score": 96, "indexable": true}, {"url": "https://www.fernway.example/de/", "status": 200, "title": "Fernway Gartenwerkzeuge", "description": "Gartenwerkzeug, das h\u00e4lt: in Leeds geschmiedet und geschliffen, mit zwei Jahren freier Reparatur.", "canonical": null, "noindex": false, "h1": ["Gartenwerkzeug, das h\u00e4lt"], "images_without_alt": 0, "lang": "de", "viewport": true, "word_count": 157, "open_graph": {"og:title": "Fernway Gartenwerkzeuge", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 9, "size_bytes": 1537, "depth": 1, "inlinks": 1, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [], "score": 100, "indexable": true}, {"url": "https://www.fernway.example/discontinued-hoe", "status": 404, "title": "Page not found | Fernway", "description": "Page not found: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Not found"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 12, "open_graph": {"og:title": "Page not found | Fernway", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 3, "size_bytes": 696, "depth": null, "inlinks": 0, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "http_error", "severity": "error", "message": "HTTP 404"}], "score": 80, "indexable": false}, {"url": "https://www.fernway.example/garden-guide", "status": 200, "title": "A year in the garden | Fernway Garden Tools", "description": "A year in the garden: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["A year in the garden"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 159, "open_graph": {"og:title": "A year in the garden | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 4, "size_bytes": 1555, "depth": null, "inlinks": 0, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "orphan", "severity": "warning", "message": "No crawled page links here; only the sitemap knows it"}], "score": 93, "indexable": true}, {"url": "https://www.fernway.example/pricing", "status": 200, "title": "Pricing | Fernway Garden Tools", "description": null, "canonical": null, "noindex": false, "h1": ["Pricing", "Plans"], "images_without_alt": 1, "lang": "en", "viewport": true, "word_count": 156, "open_graph": {"og:title": "Pricing | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 6, "size_bytes": 1430, "depth": 1, "inlinks": 17, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "description_missing", "severity": "warning", "message": "Missing meta description"}, {"code": "h1_multiple", "severity": "notice", "message": "2 \u003ch1> tags"}, {"code": "image_alt", "severity": "warning", "message": "1 image(s) without alt text"}, {"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}], "score": 82, "indexable": true}, {"url": "https://www.fernway.example/team", "status": 200, "title": "Meet the whole Fernway Garden Tools team of makers, sharpeners, packers and gardeners in Leeds", "description": "Meet the whole Fernway Garden Tools team of makers, sharpeners, packers and gardeners in Leeds: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": [], "images_without_alt": 0, "lang": null, "viewport": false, "word_count": 158, "open_graph": {}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 9, "size_bytes": 1472, "depth": 1, "inlinks": 17, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "title_length", "severity": "warning", "message": "Title is 94 characters (aim for 15-60)"}, {"code": "description_length", "severity": "notice", "message": "Meta description is 163 characters (aim for 50-160)"}, {"code": "h1_missing", "severity": "warning", "message": "No \u003ch1>"}, {"code": "viewport_missing", "severity": "warning", "message": "No viewport meta tag, so phones show the desktop layout"}, {"code": "lang_missing", "severity": "notice", "message": "No lang attribute on \u003chtml>"}, {"code": "open_graph_missing", "severity": "notice", "message": "No Open Graph title and image for link previews"}, {"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}], "score": 71, "indexable": true}, {"url": "https://www.fernway.example/tools/", "status": 200, "title": "All tools | Fernway Garden Tools", "description": "All tools: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["All tools"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 160, "open_graph": {"og:title": "All tools | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 5, "size_bytes": 1651, "depth": 1, "inlinks": 17, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/tools/rakes", "https://www.fernway.example/tools/pruners", "https://www.fernway.example/tools/trowels", "https://www.fernway.example/tools/shears", "https://www.fernway.example/team"], "findings": [], "score": 100, "indexable": true}, {"url": "https://www.fernway.example/tools/pruners", "status": 200, "title": "Bypass pruners | Fernway Garden Tools", "description": "Hand tools for small gardens and allotments.", "canonical": null, "noindex": false, "h1": ["Pruners"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 157, "open_graph": {"og:title": "Bypass pruners | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": ["Product"], "structured_data_errors": 0, "hreflang": {}, "response_ms": 9, "size_bytes": 1643, "depth": 2, "inlinks": 1, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "description_length", "severity": "notice", "message": "Meta description is 44 characters (aim for 50-160)"}, {"code": "duplicate_description", "severity": "notice", "message": "Meta description also used on 1 other page(s)"}], "score": 96, "indexable": true}, {"url": "https://www.fernway.example/tools/rakes", "status": 200, "title": "Forged steel rakes | Fernway Garden Tools", "description": "Twelve-tine forged steel rakes with ash handles, made in Leeds and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Rakes"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 158, "open_graph": {"og:title": "Forged steel rakes | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": ["Product"], "structured_data_errors": 0, "hreflang": {}, "response_ms": 9, "size_bytes": 1743, "depth": 1, "inlinks": 2, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [], "score": 100, "indexable": true}, {"url": "https://www.fernway.example/tools/shears", "status": 200, "title": "Hedge shears | Fernway Garden Tools", "description": "Hedge shears: forged in Leeds, sharpened by hand and repaired free for two years.", "canonical": null, "noindex": false, "h1": ["Hedge shears"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 158, "open_graph": {"og:title": "Hedge shears | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 1, "hreflang": {}, "response_ms": 1106, "size_bytes": 1676, "depth": 2, "inlinks": 1, "in_sitemap": true, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "structured_data_invalid", "severity": "error", "message": "1 JSON-LD block(s) that aren't valid JSON"}, {"code": "slow", "severity": "warning", "message": "Took 1106 ms to respond"}], "score": 73, "indexable": true}, {"url": "https://www.fernway.example/tools/trowels", "status": 200, "title": "Trowels | Fernway Garden Tools", "description": "Hand tools for small gardens and allotments.", "canonical": null, "noindex": false, "h1": ["Trowels"], "images_without_alt": 0, "lang": "en", "viewport": true, "word_count": 156, "open_graph": {"og:title": "Trowels | Fernway Garden Tools", "og:image": "/og.jpg"}, "structured_data": [], "structured_data_errors": 0, "hreflang": {}, "response_ms": 8, "size_bytes": 1483, "depth": 2, "inlinks": 1, "in_sitemap": false, "links": ["https://www.fernway.example/", "https://www.fernway.example/tools/", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/pricing", "https://www.fernway.example/about", "https://www.fernway.example/contact", "https://www.fernway.example/cart/", "https://www.fernway.example/team"], "findings": [{"code": "description_length", "severity": "notice", "message": "Meta description is 44 characters (aim for 50-160)"}, {"code": "not_in_sitemap", "severity": "notice", "message": "Indexable, but missing from the sitemap"}, {"code": "duplicate_description", "severity": "notice", "message": "Meta description also used on 1 other page(s)"}], "score": 94, "indexable": true}], "broken_links": [["https://www.fernway.example/", "https://www.fernway.example/catalogue-2026.pdf", 404], ["https://www.fernway.example/blog/spring-planting", "https://www.fernway.example/blog/old-post", 404]], "duplicate_titles": {"Fernway Garden Tools": ["https://www.fernway.example/", "https://www.fernway.example/blog/spring-planting"]}, "blocked_by_robots": ["https://www.fernway.example/cart/"], "redirects": {"https://www.fernway.example/old/pricing.html": "https://www.fernway.example/pricing"}, "sitemap_url": "https://www.fernway.example/sitemap.xml", "sitemap_urls": ["https://www.fernway.example/", "https://www.fernway.example/de/", "https://www.fernway.example/tools/", "https://www.fernway.example/tools/rakes", "https://www.fernway.example/tools/pruners", "https://www.fernway.example/tools/shears", "https://www.fernway.example/care/sharpening", "https://www.fernway.example/blog/", "https://www.fernway.example/about", "https://www.fernway.example/garden-guide", "https://www.fernway.example/discontinued-hoe"], "limit_reached": false, "seconds": 1.18, "score": 88, "counts": {"error": 6, "warning": 15, "notice": 17}, "areas": [{"name": "Can be found", "about": "Reachable, indexable and in the sitemap", "score": 66}, {"name": "Titles and text", "about": "What people read in the results and on the page", "score": 76}, {"name": "Links", "about": "Links that work, straight to the page", "score": 90}, {"name": "Speed and display", "about": "Quick, ready for phones, and shown well when shared", "score": 90}], "generated": "2027-01-02T12:08:12+00:00", "advice": {"http_error": {"title": "Page answers with an error", "fix": "Fix the page or redirect it, and update links to it."}, "broken_link": {"title": "Links to a broken page", "fix": "Point the link at a working page or remove it."}, "title_missing": {"title": "Missing title", "fix": "Give every page a unique title of 15 to 60 characters."}, "structured_data_invalid": {"title": "Structured data that doesn't parse", "fix": "Fix the JSON-LD so search engines can read it."}, "title_length": {"title": "Title too short or too long", "fix": "Keep titles between 15 and 60 characters."}, "description_missing": {"title": "Missing meta description", "fix": "Write a 50 to 160 character summary of the page."}, "h1_missing": {"title": "No main heading", "fix": "Add one \u003ch1> that says what the page is about."}, "canonical_elsewhere": {"title": "Canonical points to another page", "fix": "Check this page shouldn't rank on its own."}, "noindex": {"title": "Kept out of search results", "fix": "Remove noindex if the page should be found."}, "image_alt": {"title": "Images without alt text", "fix": "Describe each image for screen readers and image search."}, "viewport_missing": {"title": "Not set up for phones", "fix": "Add \u003cmeta name=\"viewport\" content=\"width=device-width\">."}, "slow": {"title": "Slow to respond", "fix": "Cache the page or speed up the server; aim for under 800 ms."}, "links_to_redirect": {"title": "Links through a redirect", "fix": "Link straight to the final URL to save a hop."}, "orphan": {"title": "No internal links to it", "fix": "Link to the page from related pages, or drop it from the sitemap."}, "sitemap_not_indexable": {"title": "Sitemap lists a page that can't rank", "fix": "List only indexable pages in the sitemap."}, "hreflang_no_return": {"title": "Language versions don't link back", "fix": "Each language version must list the others."}, "duplicate_title": {"title": "Same title as other pages", "fix": "Make each title describe its own page."}, "description_length": {"title": "Description too short or too long", "fix": "Keep descriptions between 50 and 160 characters."}, "h1_multiple": {"title": "Several main headings", "fix": "Keep one \u003ch1>; use \u003ch2> for sections."}, "lang_missing": {"title": "No page language", "fix": "Add lang to \u003chtml>, for example lang=\"en\"."}, "thin_content": {"title": "Little text", "fix": "Pages with very little text rarely rank; add useful content or merge them."}, "open_graph_missing": {"title": "No link preview", "fix": "Add og:title and og:image so shared links show a card."}, "deep": {"title": "Many clicks from the start page", "fix": "Link to it from higher up, such as a category page."}, "not_in_sitemap": {"title": "Missing from the sitemap", "fix": "Add the page to the sitemap so it's found sooner."}, "duplicate_description": {"title": "Same description as other pages", "fix": "Write a description for each page."}, "heavy": {"title": "Large HTML", "fix": "Trim inline scripts and markup."}}, "redirect_checks": [{"source": "https://www.fernway.example/old/blog/spring", "expected": "https://www.fernway.example/blog/spring-planting", "chain": [["https://www.fernway.example/old/blog/spring", 301], ["https://www.fernway.example/blog/spring-planting", 200]], "problems": [], "ok": true}, {"source": "https://www.fernway.example/old/pricing.html", "expected": "https://www.fernway.example/pricing", "chain": [["https://www.fernway.example/old/pricing.html", 302], ["https://www.fernway.example/pricing", 200]], "problems": ["Temporary redirect (302); use 301 so rankings move"], "ok": false}, {"source": "https://www.fernway.example/old/about-us", "expected": "https://www.fernway.example/about", "chain": [["https://www.fernway.example/old/about-us", 301], ["https://www.fernway.example/old/about-us/", 301], ["https://www.fernway.example/about", 200]], "problems": ["Redirect chain of 2 hops; point it straight at the new URL"], "ok": false}, {"source": "https://www.fernway.example/old/team", "expected": "https://www.fernway.example/team", "chain": [["https://www.fernway.example/old/team", 301], ["https://www.fernway.example/team-page", 404]], "problems": ["Ends at https://www.fernway.example/team-page, expected https://www.fernway.example/team", "Final page answers 404"], "ok": false}, {"source": "https://www.fernway.example/old/contact", "expected": "https://www.fernway.example/contact", "chain": [["https://www.fernway.example/old/contact", 200]], "problems": ["Answers 200, not a permanent redirect (301)", "Ends at https://www.fernway.example/old/contact, expected https://www.fernway.example/contact"], "ok": false}, {"source": "https://www.fernway.example/old/loop-a", "expected": "https://www.fernway.example/", "chain": [["https://www.fernway.example/old/loop-a", 301], ["https://www.fernway.example/old/loop-b", 301], ["https://www.fernway.example/old/loop-a", -1]], "problems": ["Redirect loop"], "ok": false}]}</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const host = new URL(D.start_url).host;
+const short = (u) => { try { const x = new URL(u); return x.host === host ? x.pathname + x.search : u; } catch { return u; } };
+const label = (u) => (short(u) === "/" ? "/ (start page)" : short(u));
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const grade = (s) => (s >= 90 ? "good" : s >= 70 ? "mid" : "bad");
+const COLOR = { good: ["#0b9a5a", "#e4f5ec"], mid: ["#e08a00", "#fdf1dc"], bad: ["#d63a2d", "#fdecea"] };
+const SEV = ["error", "warning", "notice"];
+const byUrl = new Map(D.pages.map((p) => [p.url, p]));
+
+function gauge(score, size, stroke, unit = "") {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, [line, fill] = COLOR[grade(score)];
+  return `<svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="${fill}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${line}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(c * score) / 100} ${c}"/></svg><b>${score}${unit}</b>`;
+}
+
+$("main-gauge").innerHTML = gauge(D.score, 168, 13);
+const { error, warning, notice } = D.counts;
+$("site").textContent = `${host} scores ${D.score} out of 100`;
+$("when").textContent = `${many(D.pages.length, "page")}${D.limit_reached ? " (the limit set for this audit; the site has more)" : ""} checked on ${new Date(D.generated).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}: ${many(error, "error")}, ${many(warning, "warning")} and ${many(notice, "notice")}.`;
+$("areas").innerHTML = D.areas.map((a) => `<div class="area"><div class="gauge">${gauge(a.score, 66, 6, "%")}</div><div><h2>${esc(a.name)}</h2><p>${esc(a.about)}</p></div></div>`).join("");
+
+// Findings grouped by kind, worst first.
+const groups = new Map();
+for (const p of D.pages) for (const f of p.findings) {
+  const g = groups.get(f.code) ?? { code: f.code, severity: f.severity, hits: [] };
+  g.hits.push([p, f.message]); groups.set(f.code, g);
+}
+const order = [...groups.values()].sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || b.hits.length - a.hits.length);
+const advice = (code) => D.advice[code] ?? { title: code, fix: "" };
+const pagesOf = (g) => new Set(g.hits.map(([p]) => p.url)).size;
+const narrow = matchMedia("(max-width:940px)"), panel = $("panel");
+narrow.addEventListener("change", () => renderIssues());
+let shown = 12, sev = "", chosen = order[0]?.code, sortKey = "score", dir = 1;
+
+$("sevs").innerHTML = [["", "All"], ["error", "Errors"], ["warning", "Warnings"], ["notice", "Notices"]].map(([k, t]) => `<button type="button" data-s="${k}">${t}</button>`).join("");
+$("sevs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; sev = b.dataset.s; const first = order.find((g) => !sev || g.severity === sev); chosen = first?.code; renderIssues(); });
+$("issues").addEventListener("click", (e) => {
+  if (e.target.closest(".more")) { shown = 99; return renderIssues(); }
+  const b = e.target.closest(".issue"); if (!b) return;
+  chosen = b.dataset.code; renderIssues();
+  document.querySelector(`.issue[data-code="${chosen}"]`).focus({ preventScroll: true });
+});
+function renderIssues() {
+  document.querySelectorAll("#sevs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === sev)));
+  const list = order.filter((g) => !sev || g.severity === sev);
+  $("issues").innerHTML = list.slice(0, shown).map((g) => `<button type="button" class="issue" data-code="${esc(g.code)}" aria-pressed="${g.code === chosen}"><span class="dot ${g.severity}"></span><span>${esc(advice(g.code).title)}</span><span class="n">${many(pagesOf(g), "page")}</span></button>`).join("")
+    || `<p style="padding:12px" class="ok">Nothing to fix here.</p>`;
+  if (list.length > shown) $("issues").insertAdjacentHTML("beforeend", `<button type="button" class="more">Show ${list.length - shown} smaller ones</button>`);
+  // On a phone the explanation opens right under the issue.
+  const mark = narrow.matches && document.querySelector('.issue[aria-pressed="true"]');
+  if (mark) mark.after(panel); else document.querySelector(".split").append(panel);
+  const g = groups.get(chosen);
+  panel.innerHTML = g ? `<span class="sev ${g.severity}">${g.severity[0].toUpperCase() + g.severity.slice(1)}</span><h3>${esc(advice(g.code).title)}</h3><p class="do">${esc(advice(g.code).fix)}</p>
+    <ul>${g.hits.map(([p, m]) => `<li><button type="button" class="pagelink" data-u="${esc(p.url)}">${esc(label(p.url))}</button><small>${esc(m.replaceAll(new URL(D.start_url).origin, ""))}</small></li>`).join("")}</ul>` : `<p class="ok">No problems of this kind.</p>`;
+}
+
+const COLS = [["url", "Page", ""], ["score", "Score", "num"], ["", "To fix", ""], ["status", "Answer", "num opt"], ["inlinks", "Links to it", "num opt"], ["word_count", "Words", "num opt"], ["response_ms", "Speed", "num opt"]];
+function renderPages() {
+  $("cols").innerHTML = COLS.map(([k, t, c]) => `<th class="${c}"${k === sortKey ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${k ? `<button type="button" data-k="${k}">${t}${k === sortKey ? (dir > 0 ? " ↑" : " ↓") : ""}</button>` : t}</th>`).join("");
+  const q = $("filter").value.trim().toLowerCase();
+  const rows = D.pages.filter((p) => !q || p.url.toLowerCase().includes(q) || (p.title || "").toLowerCase().includes(q))
+    .sort((a, b) => { const x = a[sortKey] ?? 1e9, y = b[sortKey] ?? 1e9; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+  $("pages").innerHTML = rows.map((p) => {
+    const n = (s) => p.findings.filter((f) => f.severity === s).length;
+    const fix = SEV.filter(n).map((s) => `<span class="sev ${s}" title="${many(n(s), s)}">${n(s)}<span class="opt"> ${n(s) === 1 ? s : `${s}s`}</span></span>`).join(" ");
+    return `<tr><td><button type="button" class="pagelink" data-u="${esc(p.url)}">${esc(label(p.url))}</button><span class="t">${esc(p.title || "No title")}</span></td><td class="num"><span class="score ${grade(p.score)}">${p.score}</span></td>
+      <td>${fix || '<span class="ok">Nothing</span>'}</td><td class="num opt">${p.status}</td><td class="num opt">${p.inlinks}</td><td class="num opt">${p.word_count}</td><td class="num opt">${p.response_ms == null ? "" : `${p.response_ms} ms`}</td></tr>`;
+  }).join("") || `<tr><td colspan="7">No page matches “${esc(q)}”.</td></tr>`;
+}
+$("cols").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; dir = sortKey === b.dataset.k ? -dir : 1; sortKey = b.dataset.k; renderPages(); });
+$("filter").addEventListener("input", renderPages);
+
+const cut = (s, n) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, "")} …` : s);
+function openPage(u) {
+  const p = byUrl.get(u); if (!p) return;
+  const og = p.open_graph["og:title"];
+  const kv = [["Main heading", p.h1.join(" · ")], ["Canonical", p.canonical && short(p.canonical)], ["Language", p.lang], ["Structured data", p.structured_data.join(", ")],
+    ["Other languages", Object.entries(p.hreflang).map(([l, x]) => `${l}: ${short(x)}`).join(", ")], ["When shared", og ? `${og}${p.open_graph["og:image"] ? ", with a picture" : ""}` : ""],
+    ["In the sitemap", p.in_sitemap ? "Yes" : "No"], ["Distance", p.depth == null ? "No page links here" : p.depth === 0 ? "The start page" : `${many(p.depth, "click")} from the start page`], ["Size", `${(p.size_bytes / 1000).toFixed(1)} KB`]].filter(([, v]) => v);
+  $("sheet").innerHTML = `<div class="bar1"><h2 id="page-title">${esc(label(p.url))} <span class="score ${grade(p.score)}">${p.score}</span></h2><button type="button" class="close">Close</button></div>
+    ${p.status < 400 ? `<h3>How it can look in search results</h3><div class="snippet"><p class="u">${esc(p.url)}</p>${p.title ? `<p class="h">${esc(cut(p.title, 60))}</p>` : '<p class="h gap">No title</p>'}${p.description ? `<p class="d">${esc(cut(p.description, 160))}</p>` : '<p class="d gap">No description, so the search engine picks some text itself.</p>'}</div>` : ""}
+    <h3>What to fix</h3>${p.findings.length ? `<ul class="findings">${p.findings.map((f) => `<li><span class="sev ${f.severity}">${f.severity[0].toUpperCase() + f.severity.slice(1)}</span><span>${esc(f.message.replaceAll(new URL(D.start_url).origin, ""))}<small>${esc(advice(f.code).fix)}</small></span></li>`).join("")}</ul>` : '<p class="ok">Nothing on this page.</p>'}
+    <h3>Details</h3><dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  $("page").showModal(); $("page").scrollTop = 0;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-u]"); if (b) openPage(b.dataset.u); if (e.target.closest(".close") || e.target === $("page")) $("page").close(); });
+renderIssues(); renderPages();
+
+$("broken").innerHTML = D.broken_links.length
+  ? `<table><thead><tr><th>On this page</th><th>Links to</th><th class="num">Answer</th></tr></thead><tbody>${D.broken_links.map(([s, t, c]) => `<tr><td>${esc(label(s))}</td><td>${esc(short(t))}</td><td class="num">${c || "none"}</td></tr>`).join("")}</tbody></table>`
+  : '<p class="ok">No broken links.</p>';
+const depths = {};
+for (const p of D.pages) if (p.status < 400) { const k = p.depth ?? "none"; depths[k] = (depths[k] ?? 0) + 1; }
+const top_ = Math.max(1, ...Object.values(depths));
+$("depths").innerHTML = Object.entries(depths).sort(([a], [b]) => (a === "none") - (b === "none") || a - b)
+  .map(([k, n]) => `<div class="bar"><span>${k === "none" ? "Not linked" : k === "0" ? "Start page" : many(Number(k), "click")}</span><span><i style="width:${(n / top_) * 88}%"></i>${n}</span></div>`).join("");
+$("sitemap").textContent = D.sitemap_url ? `The sitemap lists ${many(D.sitemap_urls.length, "page")}. ${many(D.pages.filter((p) => p.indexable && !p.in_sitemap).length, "page")} that could rank ${D.pages.filter((p) => p.indexable && !p.in_sitemap).length === 1 ? "isn't" : "aren't"} in it.` : "No sitemap found.";
+
+if (D.redirect_checks) {
+  $("redirects-box").hidden = false;
+  const bad = D.redirect_checks.filter((r) => !r.ok).length;
+  $("redirect-count").textContent = `${D.redirect_checks.length - bad} of ${D.redirect_checks.length} old addresses ${D.redirect_checks.length - bad === 1 ? "takes" : "take"} visitors straight to the right page.`;
+  $("redirects").innerHTML = D.redirect_checks.map((r) => `<tr><td>${esc(short(r.source))}</td>
+    <td><div class="hops">${r.chain.map(([u, s], i) => `${i ? `<span>${esc(short(u))}</span>` : ""}<span class="st ${s >= 400 || s <= 0 || s === 302 || s === 307 ? "bad" : ""}">${s === -1 ? "loop" : s || "no answer"}</span>`).join(" → ")}</div></td>
+    <td>${r.ok ? '<span class="ok">Right page, one step</span>' : r.problems.map((x) => esc(x.replaceAll(new URL(D.start_url).origin, ""))).join("<br>")}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>
